@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>譯點 DotTranslate · 選字就翻的瀏覽器翻譯</title>
+<meta name="description" content="選取文字，旁邊出現小圓點，滑過就翻譯。整頁中英對照、單字音標與例句、圖片文字翻譯。免費，不需帳號。">
+<link rel="icon" href="assets/icon128.png">
+<style>
+  :root {
+    --bg: #F4F2EE; --surface: #EAE7E0; --card: #FFFFFF;
+    --ink: #1F2D33; --ink-2: #333333; --muted: #6A7073; --line: #DFDBD3;
+    --accent: #28666B; --accent-dark: #205358; --secondary: #ECDEA4;
+    --accent-a: rgba(40, 102, 107, .18);
+    --serif: Georgia, "Times New Roman", "Noto Serif TC", PMingLiU, serif;
+    --sans: "Segoe UI", system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+    --shadow: 0 30px 60px -30px rgba(31, 45, 51, .28);
+  }
+  html[data-lang="zh"] .en, html[data-lang="en"] .zh { display: none !important; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); }
+  ::selection { background: rgba(40, 102, 107, .24); }
+  a { color: var(--accent-dark); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--ink); }
+  h2 { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.15; letter-spacing: -.01em; margin: 0 0 18px; }
+  .sec-lede { font-size: 18px; color: var(--ink-2); max-width: 34em; margin: 0; }
+  .kbd { display: inline-block; font: 600 .82em/1.5 var(--sans); padding: 0 .5em; border: 1px solid var(--line);
+    border-bottom-width: 3px; border-radius: 6px; background: var(--card); color: var(--ink); white-space: nowrap; }
+
+  /* ---------- 頂部 ---------- */
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(244, 242, 238, .9);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none;
+    color: var(--ink); font: 500 20px var(--serif); }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  .top nav { display: flex; gap: 24px; }
+  .top nav a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .top nav a:hover { color: var(--ink); }
+  .lang { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .lang button { border: 0; background: none; padding: 3px 12px; border-radius: 999px; cursor: pointer;
+    font: 600 13px var(--sans); color: var(--muted); white-space: nowrap; }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 24px; border-radius: 12px;
+    border: 1px solid var(--line); font: 600 16px var(--sans); text-decoration: none; cursor: pointer;
+    transition: background-color .15s, border-color .15s; }
+  .btn img { width: 20px; height: 20px; border-radius: 5px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.ghost { background: transparent; color: var(--accent-dark); }
+  .btn.ghost:hover { background: var(--surface); }
+  .btn.small { padding: 7px 16px; font-size: 14px; border-radius: 10px; }
+  /* Chrome 商店審查中：按鈕保留，但不能點，旁邊標示狀態 */
+  .btn.pending { cursor: default; opacity: .9; }
+  .btn.primary.pending:hover { background: var(--accent); border-color: var(--accent); }
+  .btn.pending::after { content: "審查中"; padding: 1px 9px; border-radius: 999px; background: var(--secondary);
+    color: var(--ink); font-size: 12px; font-weight: 600; }
+  html[data-lang="en"] .btn.pending::after { content: "In review"; }
+
+  /* ---------- 首屏：可以直接選字的示範 ---------- */
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.08fr; gap: 64px; align-items: center;
+    min-height: calc(100vh - 64px); padding-top: 56px; padding-bottom: 72px; }
+  .hero h1 { font-size: clamp(40px, 5.2vw, 66px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 24px; text-wrap: balance; }
+  html[data-lang="zh"] .hero h1 { line-height: 1.22; letter-spacing: .01em; }
+  .lede { font-size: 19px; color: var(--ink-2); max-width: 30em; margin: 0 0 32px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .fine { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+
+  .play { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 26px 32px 40px; box-shadow: var(--shadow); }
+  .play-label { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+  .play-label::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .play-text { margin: 0; font: 400 clamp(20px, 2vw, 25px)/1.85 var(--serif); color: var(--ink); }
+  .play-foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+
+  .dot { position: absolute; z-index: 4; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 5px var(--accent-a); cursor: pointer;
+    transform: scale(0); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+  .dot::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
+  .dot.show { transform: scale(1); }
+
+  .pop { position: absolute; z-index: 5; width: min(340px, calc(100% - 24px)); padding: 16px 18px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 20px 44px -14px rgba(31, 45, 51, .32); font-size: 15px; line-height: 1.6;
+    opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .16s, transform .16s; }
+  .pop.show { opacity: 1; transform: none; pointer-events: auto; }
+  .entry .w { font: 500 23px var(--serif); }
+  .entry .kk { margin-left: 8px; color: var(--muted); }
+  .entry .pos { color: var(--accent-dark); font-weight: 600; margin-right: 6px; }
+  .entry .zhdef { margin: 6px 0 2px; font-weight: 600; }
+  .entry .endef { color: var(--muted); }
+  .entry .ex { margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--secondary); }
+  .entry .ex div:last-child { color: var(--muted); }
+  .entry .usage { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(40, 102, 107, .07); }
+  .entry .usage b { color: var(--accent-dark); }
+  .entry .src { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+  .entry .tr-text { font-size: 17px; }
+  .entry .demo-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+  .cursor { position: absolute; left: 0; top: 0; z-index: 6; width: 22px; height: 26px; pointer-events: none;
+    opacity: 0; transition: transform .9s cubic-bezier(.45, .05, .25, 1), opacity .3s; }
+
+  /* ---------- 區塊 ---------- */
+  .sec { padding: 112px 0; }
+  .sec-head { margin-bottom: 48px; }
+
+  /* 捲動示範：整頁雙語 */
+  .scrolly { position: relative; height: 330vh; }
+  .stick { position: sticky; top: 64px; height: calc(100vh - 64px); display: grid;
+    grid-template-columns: minmax(280px, 380px) 1fr; gap: 56px; align-items: center; }
+  .steps p { margin: 0 0 18px; padding-left: 18px; border-left: 2px solid var(--line); color: var(--muted);
+    transition: color .25s, border-color .25s; }
+  .steps p.on { color: var(--ink); border-left-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chips button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+    font: 600 14px var(--sans); color: var(--ink-2); cursor: pointer; }
+  .chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-dark); box-shadow: 0 0 0 3px var(--accent-a); }
+  .try { margin-top: 20px; font-size: 15px; color: var(--muted); }
+
+  .mock { position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow); font-size: 15px; line-height: 1.6; }
+  .mock-bar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--surface);
+    border-bottom: 1px solid var(--line); }
+  .mock-url { flex: 1; padding: 3px 12px; border-radius: 8px; background: var(--card); color: var(--muted); font-size: 13px; }
+  .mock-bar img { width: 22px; height: 22px; border-radius: 6px; }
+  .mock-nav, .mock-foot { position: relative; display: flex; gap: 18px; padding: 10px 28px; font-size: 13px; color: var(--muted); }
+  .mock-nav { border-bottom: 1px solid var(--line); }
+  .mock-foot { border-top: 1px solid var(--line); font-size: 12px; }
+  .skip-tag { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); padding: 0 10px; border-radius: 999px;
+    background: var(--secondary); color: var(--ink); font-size: 12px; opacity: 0; transition: opacity .3s; }
+  .mock.skip .skip-tag { opacity: 1; }
+  .mock-body { padding: 18px 64px 6px 28px; }
+  .mock h3 { margin: 0 0 4px; font-size: 22px; }
+  .mock p { margin: 0 0 12px; }
+  .aa { position: absolute; right: 0; top: 50%; z-index: 2; width: 42px; height: 42px; border: 1px solid var(--line);
+    border-right: 0; border-radius: 12px 0 0 12px; background: var(--card); color: var(--accent);
+    font: 600 16px var(--serif); cursor: pointer; box-shadow: -4px 6px 16px -8px rgba(31, 45, 51, .3);
+    transition: background-color .2s, color .2s; }
+  .aa[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .tr { display: none; color: var(--ink-2); }
+  .tr.loading, .tr.done { display: block; }
+  .tr.loading { height: 1.2em; }
+  .tr.loading::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%;
+    border: 2px solid rgba(40, 102, 107, .25); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  .tr.done { animation: appear .35s ease-out; }
+  .mock.off .tr { display: none; }
+  .mock[data-style="dashed"] .tr.done { text-decoration: underline dashed rgba(40, 102, 107, .7);
+    text-underline-offset: .25em; text-decoration-thickness: 1px; }
+  .mock[data-style="highlight"] .tr.done { width: fit-content; background: rgba(236, 222, 164, .65); border-radius: 3px; padding: 0 .25em; }
+  .mock[data-style="bar"] .tr.done { border-left: 3px solid var(--accent); padding-left: .6em; }
+  .mock[data-style="muted"] .tr.done { opacity: .72; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes appear { from { opacity: 0; } }
+
+  /* 截圖翻譯 */
+  .split { display: grid; grid-template-columns: 1fr 1.3fr; gap: 64px; align-items: center; }
+  .stage { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+    cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow); }
+  .stage svg { display: block; width: 100%; height: auto; }
+  .sel-rect { position: absolute; display: none; border: 2px solid #fff; outline: 1px solid var(--accent);
+    box-shadow: 0 0 0 9999px rgba(31, 45, 51, .42); }
+  .stage.dragging .sel-rect, .stage.framed .sel-rect { display: block; }
+  .stage-hint { position: absolute; left: 14px; bottom: 12px; padding: 3px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, .94); font-size: 14px; color: var(--ink); pointer-events: none; }
+  .stage.dragging .stage-hint, .stage.framed .stage-hint { display: none; }
+  .shot-out { min-height: 132px; margin-top: 18px; padding: 16px 20px; border: 1px solid var(--line);
+    border-radius: 14px; background: var(--card); font-size: 16px; }
+  .shot-out .muted { color: var(--muted); }
+  .shot-out ul { margin: 6px 0 0; padding: 0; list-style: none; }
+  .shot-out li { padding: 4px 0; border-bottom: 1px solid var(--surface); }
+  .shot-out li:last-child { border-bottom: 0; }
+  .shot-out li span { display: block; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 0 10px; border-radius: 999px; background: var(--secondary); font-size: 13px; }
+  .spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 50%;
+    border: 2px solid rgba(40, 102, 107, .25); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+
+  /* 三種引擎 */
+  .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); }
+  .seg button { padding: 9px 22px; border: 0; border-radius: 9px; background: none; cursor: pointer;
+    font: 600 15px var(--sans); color: var(--muted); }
+  .seg button[aria-selected="true"] { background: var(--card); color: var(--accent-dark); box-shadow: 0 1px 3px rgba(31, 45, 51, .14); }
+  .eng { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; margin-top: 32px; }
+  .facts { margin: 0; }
+  .facts div { display: grid; grid-template-columns: 9em 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .card { padding: 20px 22px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); font-size: 15px; line-height: 1.6; }
+  .card-cap { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+
+  /* 隱私 */
+  .flow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; margin: 8px 0 48px; }
+  .node { padding: 14px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-weight: 600; }
+  .node small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .wire { position: relative; height: 2px; margin: 0 12px; background: var(--accent); }
+  .wire::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid var(--accent); border-right: 0; }
+  .wire span { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); white-space: nowrap;
+    font-size: 14px; color: var(--muted); }
+  .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+  .points h3 { margin: 0 0 6px; font-size: 21px; }
+  .points p { margin: 0; color: var(--ink-2); }
+
+  /* 結尾 */
+  .end { padding: 120px 0 96px; text-align: center; }
+  .end h2 { font-size: clamp(34px, 4.4vw, 56px); margin-bottom: 32px; }
+  .end .cta-row { justify-content: center; }
+  footer { border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; padding-top: 28px; padding-bottom: 40px; font-size: 14px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  footer span { margin-right: auto; }
+
+  /* ---------- 小螢幕 ---------- */
+  @media (max-width: 900px) {
+    .wrap { padding: 0 20px; }
+    .top nav { display: none; }
+    .top .btn { display: none; }
+    .hero .wrap { grid-template-columns: 1fr; gap: 40px; min-height: 0; padding-top: 40px; }
+    .play { padding: 22px 20px 32px; }
+    .sec { padding: 80px 0; }
+    .scrolly { height: auto; }
+    .stick { position: static; height: auto; grid-template-columns: 1fr; gap: 28px; }
+    .mock-body { padding: 16px 56px 6px 18px; }
+    .split, .eng { grid-template-columns: 1fr; gap: 32px; }
+    .points { grid-template-columns: 1fr; gap: 28px; }
+    .flow { grid-template-columns: 1fr; gap: 12px; text-align: center; }
+    .wire { width: 2px; height: 48px; margin: 0 auto; }
+    .wire::after { right: -5px; top: auto; bottom: -2px; border: 6px solid transparent; border-top: 9px solid var(--accent); border-bottom: 0; }
+    .wire span { left: 16px; top: 50%; transform: translateY(-50%); }
+    .facts div { grid-template-columns: 7em 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/icon128.png" alt=""><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></a>
+    <nav>
+      <a href="#page"><span class="zh">整頁翻譯</span><span class="en">Whole pages</span></a>
+      <a href="#shot"><span class="zh">截圖翻譯</span><span class="en">Screenshots</span></a>
+      <a href="#engines"><span class="zh">翻譯引擎</span><span class="en">Engines</span></a>
+      <a href="#privacy"><span class="zh">隱私</span><span class="en">Privacy</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-setlang="zh" aria-pressed="true">中文</button>
+      <button type="button" data-setlang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="btn primary small" data-link="chrome" href="#"><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a>
+  </div>
+</header>
+
+<main>
+  <!-- 首屏 -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1><span class="zh">看不懂的字，<br>選起來就好。</span><span class="en">Don't know a word? Just select it.</span></h1>
+        <p class="lede">
+          <span class="zh">譯點會在你選取的文字旁放一個小圓點，滑過去就看到翻譯、音標和例句。整個網頁也能一鍵變成中英對照。</span>
+          <span class="en">DotTranslate puts a small dot next to whatever you select. Hover it to see the translation, phonetics and examples. One click turns a whole page bilingual.</span>
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a>
+          <a class="btn ghost" data-link="windows" href="#"><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
+        </div>
+        <p class="fine"><span class="zh">免費，不需帳號、不需金鑰。Chrome 線上應用程式商店正在審查，通過後就能安裝。</span><span class="en">Free. No account, no key. The Chrome Web Store listing is in review and will be live soon.</span></p>
+      </div>
+
+      <div class="play" id="play">
+        <p class="play-label"><span class="zh">試試看：選取下面任何一個字或一整句</span><span class="en">Try it: select any word or sentence below</span></p>
+        <p class="play-text" id="playText" lang="en"><span data-s="0">Reading in another language shouldn't feel like a chore.</span> <span data-s="1">Select a word you don't know, <span id="demoWord">glance</span> at the dot, and keep your rhythm.</span> <span data-s="2">The meaning arrives without breaking your focus.</span></p>
+        <p class="play-foot"><span class="zh">選字後滑到圓點上停一下，或直接點它。</span><span class="en">After selecting, rest the pointer on the dot or click it.</span></p>
+        <button class="dot" id="dot" type="button" aria-label="Translate selection" tabindex="-1"></button>
+        <div class="pop entry" id="pop" role="dialog" aria-live="polite"></div>
+        <svg class="cursor" id="cursor" viewBox="0 0 22 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.5 15 L17 15 Z" fill="#1F2D33" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 整頁雙語（捲動示範） -->
+  <section class="sec" id="page" style="padding-bottom:0">
+    <div class="wrap sec-head">
+      <h2><span class="zh">整頁雙語，讀到哪翻到哪</span><span class="en">Whole pages, bilingual as you read</span></h2>
+      <p class="sec-lede"><span class="zh">往下捲動，看一個英文網頁怎麼變成中英對照。</span><span class="en">Keep scrolling to watch an English page turn bilingual.</span></p>
+    </div>
+    <div class="scrolly" id="scrolly">
+      <div class="wrap stick">
+        <div class="steps" id="steps">
+          <p data-step="0"><span class="zh">按網頁右側的 Aa，或按 <span class="kbd">Alt</span> + <span class="kbd">A</span>。</span><span class="en">Press the Aa button on the right, or <span class="kbd">Alt</span> + <span class="kbd">A</span>.</span></p>
+          <p data-step="1"><span class="zh">譯文插在每段原文下方，而且只翻你正在讀的那幾段。</span><span class="en">Each translation sits under its paragraph, and only the part you're reading gets translated.</span></p>
+          <p data-step="2"><span class="zh">選單和頁尾自動略過，省時間也省額度。</span><span class="en">Menus and footers are skipped, which saves time and quota.</span></p>
+          <div data-step="3">
+            <p style="margin-bottom:0"><span class="zh">挑一種你喜歡的譯文樣式：</span><span class="en">Pick the look you like:</span></p>
+            <div class="chips" id="chips">
+              <button type="button" data-style="dashed" aria-pressed="true"><span class="zh">虛線底線</span><span class="en">Dashed</span></button>
+              <button type="button" data-style="highlight" aria-pressed="false"><span class="zh">螢光底</span><span class="en">Highlight</span></button>
+              <button type="button" data-style="bar" aria-pressed="false"><span class="zh">左側色條</span><span class="en">Side bar</span></button>
+              <button type="button" data-style="muted" aria-pressed="false"><span class="zh">淡色</span><span class="en">Faded</span></button>
+            </div>
+          </div>
+          <p class="try"><span class="zh">現在就按 <span class="kbd">Alt</span> + <span class="kbd">A</span> 切換原文和對照。</span><span class="en">Press <span class="kbd">Alt</span> + <span class="kbd">A</span> right now to switch back and forth.</span></p>
+        </div>
+
+        <div class="mock" id="mock" data-style="dashed" lang="en">
+          <div class="mock-bar"><span class="mock-url">ridgeline-journal.example/the-long-way-up</span><img src="assets/icon128.png" alt=""></div>
+          <div class="mock-nav">Home <span>Trails</span> <span>Gear</span> <span>About</span><span class="skip-tag" lang="zh-Hant"><span class="zh">略過</span><span class="en">Skipped</span></span></div>
+          <div class="mock-body">
+            <h3>The long way up</h3>
+            <div class="tr" lang="zh-Hant">繞遠路上山</div>
+            <p>We left the village before sunrise, when the path was still wet with dew.</p>
+            <div class="tr" lang="zh-Hant">我們在日出前離開村子，那時小徑上還沾著露水。</div>
+            <p>By noon the forest gave way to open ridges, and the wind made every step feel twice as long.</p>
+            <div class="tr" lang="zh-Hant">到了中午，森林換成了開闊的稜線，風讓每一步都像走了兩倍遠。</div>
+            <p>At the summit, nobody spoke. We just sat down and watched the clouds move below us.</p>
+            <div class="tr" lang="zh-Hant">到了山頂，沒有人說話。我們只是坐下來，看著雲在腳下移動。</div>
+          </div>
+          <div class="mock-foot">© Ridgeline Journal <span>Contact</span> <span>Privacy</span><span class="skip-tag" lang="zh-Hant"><span class="zh">略過</span><span class="en">Skipped</span></span></div>
+          <button class="aa" id="aa" type="button" aria-pressed="false" aria-label="Translate page">Aa</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 截圖翻譯 -->
+  <section class="sec" id="shot">
+    <div class="wrap split">
+      <div>
+        <h2><span class="zh">圖片裡的字也能翻</span><span class="en">Text inside images, too</span></h2>
+        <p class="sec-lede"><span class="zh">按 <span class="kbd">Alt</span> + <span class="kbd">Shift</span> + <span class="kbd">S</span>，拖曳框住圖片、影片畫面或 PDF 上的文字，就會辨識並翻譯。</span><span class="en">Press <span class="kbd">Alt</span> + <span class="kbd">Shift</span> + <span class="kbd">S</span> and drag a box around text in an image, a video frame or a PDF. DotTranslate reads it and translates it.</span></p>
+        <p class="fine"><span class="badge"><span class="zh">需要你自己的 Claude 金鑰</span><span class="en">Needs your own Claude key</span></span></p>
+      </div>
+      <div>
+        <div class="stage" id="stage">
+          <svg viewBox="0 0 760 400" role="img" aria-label="A trail sign on a mountain path">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD7D6"/><stop offset="1" stop-color="#EEF2EC"/></linearGradient>
+            </defs>
+            <rect width="760" height="400" fill="url(#sky)"/>
+            <path d="M0 250 L140 150 L250 215 L380 110 L520 220 L620 160 L760 240 L760 400 L0 400 Z" fill="#9DB8B4"/>
+            <path d="M0 300 L180 240 L330 290 L500 235 L760 300 L760 400 L0 400 Z" fill="#5E8B87"/>
+            <path d="M300 400 C 360 340, 420 330, 470 300" stroke="#D9CBA8" stroke-width="26" fill="none" stroke-linecap="round"/>
+            <g fill="#28666B"><path d="M620 330 l22 -70 l22 70 Z"/><path d="M660 340 l18 -56 l18 56 Z"/><path d="M80 350 l20 -64 l20 64 Z"/></g>
+            <g id="sign">
+              <rect x="146" y="226" width="12" height="130" fill="#5D4636"/>
+              <rect x="388" y="226" width="12" height="130" fill="#5D4636"/>
+              <rect x="110" y="72" width="326" height="168" rx="10" fill="#FBF6E6" stroke="#5D4636" stroke-width="7"/>
+              <text x="273" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="25" font-weight="700" fill="#1F2D33">TRAIL CLOSED</text>
+              <text x="273" y="146" text-anchor="middle" font-family="Georgia, serif" font-size="25" font-weight="700" fill="#1F2D33">AFTER SUNSET</text>
+              <text x="273" y="184" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#333">Stay on marked paths</text>
+              <text x="273" y="212" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#333">Campfires are not permitted</text>
+            </g>
+          </svg>
+          <div class="sel-rect" id="selRect"></div>
+          <span class="stage-hint"><span class="zh">在圖上拖曳，框住告示牌</span><span class="en">Drag a box around the sign</span></span>
+        </div>
+        <div class="shot-out" id="shotOut" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三種引擎 -->
+  <section class="sec" id="engines" style="padding-top:24px">
+    <div class="wrap">
+      <div class="sec-head" style="margin-bottom:28px">
+        <h2><span class="zh">三種翻譯引擎，由你決定</span><span class="en">Three engines. Your choice.</span></h2>
+        <p class="sec-lede"><span class="zh">預設用 Chrome 內建翻譯，在你的電腦上執行。想要更自然的翻譯，再填自己的金鑰。</span><span class="en">By default it uses Chrome's built-in translator, which runs on your computer. For more natural results, add your own key.</span></p>
+      </div>
+      <div class="seg" role="tablist" id="seg">
+        <button type="button" role="tab" data-engine="free" aria-selected="true"><span class="zh">免費</span><span class="en">Free</span></button>
+        <button type="button" role="tab" data-engine="claude" aria-selected="false">Claude</button>
+        <button type="button" role="tab" data-engine="google" aria-selected="false">Google</button>
+      </div>
+      <div class="eng" role="tabpanel">
+        <dl class="facts" id="facts"></dl>
+        <div>
+          <p class="card-cap"><span class="zh">同一個字，在這個引擎下的字典視窗：</span><span class="en">The same word with this engine:</span></p>
+          <div class="card entry" id="engCard"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 隱私 -->
+  <section class="sec" id="privacy" style="padding-top:48px">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2><span class="zh">我們沒有伺服器</span><span class="en">We don't have a server</span></h2>
+        <p class="sec-lede"><span class="zh">所以你的文字和金鑰不可能經過我們。</span><span class="en">So your text and your keys can't pass through us.</span></p>
+      </div>
+      <div class="flow">
+        <div class="node"><span class="zh">你的瀏覽器</span><span class="en">Your browser</span><small><span class="zh">金鑰加密存在這裡</span><span class="en">Keys stay here, encrypted</span></small></div>
+        <div class="wire"><span><span class="zh">直接連線，不經過第三方</span><span class="en">Direct connection, nothing in between</span></span></div>
+        <div class="node"><span class="zh">你選的翻譯服務</span><span class="en">The service you chose</span><small><span class="zh">免費引擎則完全不送出</span><span class="en">The free engine sends nothing at all</span></small></div>
+      </div>
+      <div class="points">
+        <div><h3><span class="zh">不用註冊</span><span class="en">No sign-up</span></h3><p><span class="zh">沒有帳號，也沒有追蹤或分析程式。</span><span class="en">No account, no tracking, no analytics.</span></p></div>
+        <div><h3><span class="zh">金鑰只在你手上</span><span class="en">Your keys stay yours</span></h3><p><span class="zh">以 AES-GCM 加密後存在瀏覽器裡，網頁讀不到。</span><span class="en">Encrypted with AES-GCM in your browser, out of reach of web pages.</span></p></div>
+        <div><h3><span class="zh">費用直接付給服務商</span><span class="en">You pay the provider directly</span></h3><p><span class="zh">用自己的金鑰時，費用由 Claude 或 Google 向你收取，不經過我們。</span><span class="en">With your own key, Claude or Google bills you directly.</span></p></div>
+      </div>
+      <p style="margin-top:40px"><a data-link="privacy" href="#"><span class="zh">閱讀完整的隱私權政策</span><span class="en">Read the full privacy policy</span></a></p>
+    </div>
+  </section>
+
+  <section class="end">
+    <div class="wrap">
+      <h2><span class="zh">裝一次，每個網頁都讀得懂。</span><span class="en">Install once. Read any page.</span></h2>
+      <div class="cta-row">
+        <a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a>
+        <a class="btn ghost" data-link="windows" href="#"><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></span>
+    <a data-link="privacy" href="#"><span class="zh">隱私權政策</span><span class="en">Privacy policy</span></a>
+    <a data-link="windows" href="#"><span class="zh">Windows 版</span><span class="en">Windows app</span></a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // ===== 連結 =====
+  const LINKS = {
+    chrome: '',    // Chrome 線上應用程式商店頁面：審查通過後填入網址；空白時按鈕會顯示「審查中」
+    windows: 'downloads/DotTranslate-Windows.zip',
+    privacy: 'privacy.html',
+  };
+  document.querySelectorAll('[data-link]').forEach((a) => {
+    const url = LINKS[a.dataset.link];
+    if (url) {
+      a.href = url;
+      if (a.dataset.link === 'windows') a.setAttribute('download', '');
+    } else {
+      a.removeAttribute('href');
+      a.setAttribute('aria-disabled', 'true');
+      a.classList.add('pending');
+    }
+  });
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  let lang = 'zh';
+  const L = (o) => (typeof o === 'string' ? o : o[lang]);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rerender = [];
+
+  // ===== 語言切換 =====
+  function setLang(next, save) {
+    lang = next;
+    root.dataset.lang = next;
+    root.lang = next === 'zh' ? 'zh-Hant' : 'en';
+    document.title = next === 'zh' ? '譯點 DotTranslate · 選字就翻的瀏覽器翻譯' : 'DotTranslate · Translate anything you select';
+    document.querySelectorAll('[data-setlang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setlang === next)));
+    if (save) try { localStorage.setItem('dt-lang', next); } catch (e) {}
+    rerender.forEach((fn) => fn());
+  }
+  document.querySelectorAll('[data-setlang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.setlang, true)));
+  let saved = null;
+  try { saved = localStorage.getItem('dt-lang'); } catch (e) {}
+  setLang(saved || (/^zh/i.test(navigator.language) ? 'zh' : 'en'), false);
+
+  // ===== 字典資料（示範用） =====
+  const DICT = {
+    glance: { kk: '[ɡlæns]', pos: 'v.', zh: '瞥一眼；匆匆一看', en: 'to look at something quickly', ex: 'She glanced at her watch.', exzh: '她瞥了一眼手錶。',
+      usage: { zh: '<b>glance at</b> + 物：匆匆看一眼，比 look 更短暫；名詞用法是 <b>take a glance</b>。', en: '<b>glance at</b> something: a quicker look than “look at”. As a noun: <b>take a glance</b>.' } },
+    chore: { kk: '[tʃor]', pos: 'n.', zh: '雜事；令人厭煩的差事', en: 'a task that is boring or unpleasant but necessary', ex: 'Doing the dishes is my least favorite chore.', exzh: '洗碗是我最不喜歡的家事。' },
+    rhythm: { kk: '[ˈrɪðəm]', pos: 'n.', zh: '節奏；規律', en: 'a regular, repeated pattern of movement or sound', ex: 'Short breaks help me keep a steady rhythm.', exzh: '短暫的休息讓我維持穩定的節奏。' },
+    meaning: { kk: '[ˈminɪŋ]', pos: 'n.', zh: '意思；含義', en: 'what a word, sentence or sign expresses', ex: 'The meaning of a word often depends on context.', exzh: '一個字的意思常取決於上下文。' },
+    language: { kk: '[ˈlæŋɡwɪdʒ]', pos: 'n.', zh: '語言', en: 'the system of words people use to communicate', ex: 'She speaks three languages.', exzh: '她會說三種語言。' },
+    arrive: { kk: '[əˈraɪv]', pos: 'v.', zh: '到達；來到', en: 'to reach a place or appear', ex: 'The train arrives at noon.', exzh: '火車中午抵達。' },
+    break: { kk: '[brek]', pos: 'v.', zh: '打斷；打破', en: 'to interrupt something', ex: 'Sorry for breaking your concentration.', exzh: '抱歉打斷了你的專注。' },
+    select: { kk: '[səˈlɛkt]', pos: 'v.', zh: '選取；挑選', en: 'to choose something, or mark text on a screen', ex: 'Select the text you want to copy.', exzh: '選取你要複製的文字。' },
+    read: { kk: '[rid]', pos: 'v.', zh: '閱讀；讀', en: 'to look at words and understand them', ex: 'I read the news every morning.', exzh: '我每天早上看新聞。' },
+    dot: { kk: '[dɑt]', pos: 'n.', zh: '小圓點', en: 'a small round mark', ex: 'Hover over the dot to see the translation.', exzh: '把滑鼠移到圓點上就能看到翻譯。' },
+    focus: { kk: '[ˈfokəs]', pos: 'n.', zh: '專注；焦點', en: 'the act of giving all your attention to something', ex: 'Music helps me keep my focus.', exzh: '音樂幫助我保持專注。' },
+    word: { kk: '[wɝd]', pos: 'n.', zh: '字；單字', en: 'a single unit of language', ex: 'Look up any word you don\'t know.', exzh: '查一下任何你不認識的字。' },
+    feel: { kk: '[fil]', pos: 'v.', zh: '感覺；覺得', en: 'to experience a feeling or seem a certain way', ex: 'It feels good to be home.', exzh: '回到家的感覺真好。' },
+    another: { kk: '[əˈnʌðɚ]', pos: 'adj.', zh: '另一個的', en: 'one more, or a different one', ex: 'Try another way.', exzh: '換個方法試試。' },
+    keep: { kk: '[kip]', pos: 'v.', zh: '保持；維持', en: 'to continue to have or do something', ex: 'Keep your eyes on the road.', exzh: '眼睛看著路。' },
+  };
+  const ALIAS = { glanced: 'glance', arrives: 'arrive', breaking: 'break', reading: 'read', languages: 'language', words: 'word' };
+  const SENT = [
+    '用另一種語言閱讀，不該像在做苦差事。',
+    '選取你不認識的字，瞄一眼圓點，維持你的閱讀節奏。',
+    '意思自己就出現了，不會打斷你的專注。',
+  ];
+
+  function entryHTML(key, opts = {}) {
+    const d = DICT[key];
+    let h = `<div><span class="w">${key}</span><span class="kk">${d.kk}</span></div>` +
+      `<div class="zhdef"><span class="pos">${d.pos}</span>${d.zh}</div>` +
+      `<div class="endef">${d.en}</div>`;
+    if (opts.usage && d.usage) h += `<div class="usage">${L(d.usage)}</div>`;
+    h += `<div class="ex"><div>${d.ex}</div><div>${d.exzh}</div></div>`;
+    return h;
+  }
+
+  // ===== 首屏：選字 → 圓點 → 字典 =====
+  const play = document.getElementById('play');
+  const text = document.getElementById('playText');
+  const dot = document.getElementById('dot');
+  const pop = document.getElementById('pop');
+  const cursor = document.getElementById('cursor');
+  let current = null; // { kind, key, sentences, src, rect }
+  let hoverTimer = null;
+  let interacted = false;
+
+  function rel(r) {
+    const b = play.getBoundingClientRect();
+    return { left: r.left - b.left, right: r.right - b.left, top: r.top - b.top, bottom: r.bottom - b.top };
+  }
+
+  function readSelection() {
+    const sel = getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    if (!text.contains(range.commonAncestorContainer)) return null;
+    const raw = sel.toString().replace(/\s+/g, ' ').trim();
+    if (!raw) return null;
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (!rects.length) return null;
+    const last = rel(rects[rects.length - 1]);
+    const word = raw.replace(/[^A-Za-z']/g, '');
+    if (/^[A-Za-z']+$/.test(raw.replace(/[.,!?;:]+$/, '')) && word) {
+      const k = word.toLowerCase().replace(/'.*$/, '');
+      return { kind: 'word', key: ALIAS[k] || k, src: word, last };
+    }
+    const sentences = [...text.querySelectorAll('[data-s]')].filter((s) => range.intersectsNode(s)).map((s) => +s.dataset.s);
+    return { kind: 'sentence', sentences, src: raw, last };
+  }
+
+  function renderPop() {
+    if (!current) return;
+    if (current.kind === 'word') {
+      pop.innerHTML = DICT[current.key]
+        ? entryHTML(current.key)
+        : `<div><span class="w">${esc(current.src)}</span></div><div class="demo-note">${L({ zh: '這個示範只收錄了幾個字。安裝後，任何網頁上的任何字都能查。', en: 'This demo only knows a few words. Once installed, you can look up any word on any page.' })}</div>`;
+    } else {
+      const zh = current.sentences.map((i) => SENT[i]).join('');
+      pop.innerHTML = `<div class="src">${esc(current.src.length > 90 ? current.src.slice(0, 88) + '…' : current.src)}</div><div class="tr-text">${zh}</div>`;
+    }
+  }
+
+  function placePop() {
+    const w = play.clientWidth;
+    const pw = Math.min(340, w - 24);
+    const left = Math.max(12, Math.min(current.last.right - pw / 2, w - pw - 12));
+    pop.style.left = left + 'px';
+    pop.style.top = current.last.bottom + 12 + 'px';
+  }
+
+  function showDot(sel) {
+    current = sel;
+    pop.classList.remove('show');
+    dot.style.left = sel.last.right - 6 + 'px';
+    dot.style.top = sel.last.top - 20 + 'px';
+    dot.classList.add('show');
+    dot.tabIndex = 0;
+  }
+  function openPop() {
+    if (!current) return;
+    clearTimeout(hoverTimer);
+    renderPop();
+    placePop();
+    pop.classList.add('show');
+  }
+  function hideAll() {
+    current = null;
+    dot.classList.remove('show');
+    dot.tabIndex = -1;
+    pop.classList.remove('show');
+  }
+  rerender.push(() => { if (pop.classList.contains('show')) renderPop(); });
+
+  function onSelectEnd() {
+    setTimeout(() => {
+      const s = readSelection();
+      if (s) showDot(s); else hideAll();
+    }, 10);
+  }
+  text.addEventListener('mouseup', onSelectEnd);
+  text.addEventListener('touchend', onSelectEnd);
+  text.addEventListener('keyup', onSelectEnd);
+  dot.addEventListener('mousedown', (e) => e.preventDefault()); // 點圓點時保留選取
+  dot.addEventListener('mouseenter', () => { hoverTimer = setTimeout(openPop, 350); });
+  dot.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+  dot.addEventListener('click', openPop);
+  document.addEventListener('mousedown', (e) => {
+    if (e.target !== cursor) stopAuto();
+    if (!dot.contains(e.target) && !pop.contains(e.target)) hideAll();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideAll(); });
+  addEventListener('resize', () => { if (current) hideAll(); });
+
+  // 第一次載入時，示範一次「選字 → 圓點 → 字典」
+  let autoTimers = [];
+  function stopAuto() {
+    interacted = true;
+    autoTimers.forEach(clearTimeout);
+    autoTimers = [];
+    cursor.style.opacity = '0';
+  }
+  function autoDemo() {
+    if (reduced || interacted) return;
+    const word = document.getElementById('demoWord');
+    const at = (ms, fn) => autoTimers.push(setTimeout(fn, ms));
+    const b = play.getBoundingClientRect();
+    const r = rel(word.getBoundingClientRect());
+    const move = (x, y) => { cursor.style.transform = `translate(${x}px, ${y}px)`; };
+    cursor.style.transition = 'none';
+    move(b.width - 60, b.height - 40);
+    at(30, () => { cursor.style.transition = ''; cursor.style.opacity = '1'; move(r.left - 2, r.top + 6); });
+    at(1050, () => {
+      const range = document.createRange();
+      range.selectNodeContents(word);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      move(r.right, r.top + 8);
+    });
+    at(1500, () => { const s = readSelection(); if (s) showDot(s); });
+    at(1900, () => { move(r.right + 10, r.top - 6); });
+    at(2900, openPop);
+    at(3600, () => { cursor.style.opacity = '0'; });
+  }
+  if (document.readyState === 'complete') setTimeout(autoDemo, 900);
+  else addEventListener('load', () => setTimeout(autoDemo, 900));
+
+  // ===== 整頁雙語：跟著捲動 =====
+  const scrolly = document.getElementById('scrolly');
+  const mock = document.getElementById('mock');
+  const aa = document.getElementById('aa');
+  const trs = [...mock.querySelectorAll('.tr')];
+  const steps = [...document.querySelectorAll('#steps [data-step]')];
+  const narrow = matchMedia('(max-width: 900px)');
+  let userOff = false;
+  const loadTimers = new Map();
+
+  function setTr(el, want) {
+    const has = el.classList.contains('done') ? 'done' : el.classList.contains('loading') ? 'loading' : 'none';
+    if (has === want || (want === 'done' && has === 'loading' && loadTimers.has(el))) return;
+    clearTimeout(loadTimers.get(el));
+    loadTimers.delete(el);
+    el.classList.remove('loading', 'done');
+    if (want === 'none') return;
+    if (want === 'done' && has === 'none' && !reduced) {
+      // 從沒有到完成：先轉一下載入圈
+      el.classList.add('loading');
+      loadTimers.set(el, setTimeout(() => { loadTimers.delete(el); el.classList.remove('loading'); el.classList.add('done'); }, 380));
+    } else {
+      el.classList.add(want);
+    }
+  }
+
+  function update() {
+    let p;
+    if (narrow.matches) {
+      const r = mock.getBoundingClientRect();
+      p = Math.max(0, Math.min(1, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.3)));
+    } else {
+      const r = scrolly.getBoundingClientRect();
+      p = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
+    }
+    const on = p > 0.1 && !userOff;
+    aa.setAttribute('aria-pressed', String(on));
+    mock.classList.toggle('off', !on);
+    trs.forEach((el, i) => {
+      const t = 0.16 + i * 0.12;
+      setTr(el, p >= t + 0.05 ? 'done' : p >= t ? 'loading' : 'none');
+    });
+    mock.classList.toggle('skip', p > 0.62 && on);
+    const active = p < 0.18 ? 0 : p < 0.62 ? 1 : p < 0.78 ? 2 : 3;
+    steps.forEach((s, i) => s.classList.toggle('on', i === active));
+  }
+  let ticking = false;
+  addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; update(); });
+  }, { passive: true });
+  addEventListener('resize', update);
+  update();
+
+  function togglePage() { userOff = !userOff; update(); }
+  aa.addEventListener('click', togglePage);
+  document.getElementById('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    mock.dataset.style = b.dataset.style;
+    document.querySelectorAll('#chips button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+
+  // 鍵盤快捷鍵：Alt+A 切換對照、Alt+Shift+S 跳到截圖翻譯
+  document.addEventListener('keydown', (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'KeyA' && !e.shiftKey) {
+      e.preventDefault();
+      const r = mock.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) document.getElementById('page').scrollIntoView();
+      togglePage();
+    } else if (e.code === 'KeyS' && e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('shot').scrollIntoView();
+    }
+  });
+
+  // ===== 截圖翻譯：拖曳框選 =====
+  const stage = document.getElementById('stage');
+  const selRect = document.getElementById('selRect');
+  const out = document.getElementById('shotOut');
+  const sign = document.getElementById('sign');
+  let start = null;
+  let shotState = 'idle';
+  let shotTimer = null;
+  const SIGN = [
+    ['TRAIL CLOSED AFTER SUNSET', '日落後步道關閉'],
+    ['Stay on marked paths', '請走在有標示的步道上'],
+    ['Campfires are not permitted', '禁止生火'],
+  ];
+
+  function renderShot() {
+    if (shotState === 'idle') {
+      out.innerHTML = `<span class="muted">${L({ zh: '框選的結果會顯示在這裡。', en: 'The result will show up here.' })}</span>`;
+    } else if (shotState === 'miss') {
+      out.innerHTML = `<span class="muted">${L({ zh: '這個範圍沒有文字，框住告示牌再試一次。', en: 'No text in that area. Try framing the sign.' })}</span>`;
+    } else if (shotState === 'busy') {
+      out.innerHTML = `<span class="spin"></span>${L({ zh: '正在辨識圖片中的文字…', en: 'Reading the text in the image…' })}`;
+    } else {
+      out.innerHTML = `<div class="muted" style="font-size:14px">${L({ zh: '辨識並翻譯了 3 行文字', en: 'Found and translated 3 lines' })}</div><ul>` +
+        SIGN.map(([en, zh]) => `<li>${zh}<span>${en}</span></li>`).join('') + '</ul>';
+    }
+  }
+  rerender.push(renderShot);
+  renderShot();
+
+  function box(a, b) {
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+  }
+  function pt(e) {
+    const r = stage.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+  }
+  function drawRect(b) {
+    Object.assign(selRect.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
+  }
+  stage.addEventListener('pointerdown', (e) => {
+    start = pt(e);
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.remove('framed');
+    stage.classList.add('dragging');
+    drawRect({ x: start.x, y: start.y, w: 0, h: 0 });
+  });
+  stage.addEventListener('pointermove', (e) => { if (start) drawRect(box(start, pt(e))); });
+  stage.addEventListener('pointerup', (e) => {
+    if (!start) return;
+    const b = box(start, pt(e));
+    start = null;
+    stage.classList.remove('dragging');
+    if (b.w < 12 || b.h < 12) { stage.classList.remove('framed'); return; }
+    stage.classList.add('framed');
+    const s = sign.getBoundingClientRect();
+    const r = stage.getBoundingClientRect();
+    const sx = s.left - r.left, sy = s.top - r.top;
+    const ix = Math.max(0, Math.min(b.x + b.w, sx + s.width) - Math.max(b.x, sx));
+    const iy = Math.max(0, Math.min(b.y + b.h, sy + s.height * 0.7) - Math.max(b.y, sy));
+    const hit = (ix * iy) / (s.width * s.height * 0.7) > 0.3;
+    clearTimeout(shotTimer);
+    shotState = hit ? 'busy' : 'miss';
+    renderShot();
+    if (hit) shotTimer = setTimeout(() => { shotState = 'done'; renderShot(); }, reduced ? 0 : 900);
+  });
+  stage.addEventListener('pointercancel', () => { start = null; stage.classList.remove('dragging'); });
+
+  // ===== 三種引擎 =====
+  const ENGINES = {
+    free: {
+      rows: [
+        [{ zh: '費用', en: 'Cost' }, { zh: '免費，不限量', en: 'Free, unlimited' }],
+        [{ zh: '翻譯品質', en: 'Quality' }, { zh: '一般機器翻譯', en: 'Standard machine translation' }],
+        [{ zh: '文字送到', en: 'Your text goes to' }, { zh: '不送出，在你的電腦上翻譯', en: 'Nowhere. It runs on your computer' }],
+        [{ zh: '截圖翻譯', en: 'Screenshot translation' }, { zh: '不支援', en: 'Not available' }],
+        [{ zh: '需要', en: 'You need' }, { zh: '什麼都不用', en: 'Nothing' }],
+      ],
+      usage: false,
+    },
+    claude: {
+      rows: [
+        [{ zh: '費用', en: 'Cost' }, { zh: '依用量付費，Haiku 很便宜', en: 'Pay per use. Haiku is cheap' }],
+        [{ zh: '翻譯品質', en: 'Quality' }, { zh: '最自然，會參考上下文', en: 'Most natural, reads the context' }],
+        [{ zh: '文字送到', en: 'Your text goes to' }, { zh: 'Anthropic', en: 'Anthropic' }],
+        [{ zh: '截圖翻譯', en: 'Screenshot translation' }, { zh: '支援', en: 'Available' }],
+        [{ zh: '需要', en: 'You need' }, { zh: '你自己的 Claude API 金鑰', en: 'Your own Claude API key' }],
+      ],
+      usage: true,
+    },
+    google: {
+      rows: [
+        [{ zh: '費用', en: 'Cost' }, { zh: '每月前約 50 萬字免費', en: 'About 500,000 characters free each month' }],
+        [{ zh: '翻譯品質', en: 'Quality' }, { zh: '一般機器翻譯', en: 'Standard machine translation' }],
+        [{ zh: '文字送到', en: 'Your text goes to' }, { zh: 'Google', en: 'Google' }],
+        [{ zh: '截圖翻譯', en: 'Screenshot translation' }, { zh: '不支援', en: 'Not available' }],
+        [{ zh: '需要', en: 'You need' }, { zh: '你自己的 Google Cloud 金鑰', en: 'Your own Google Cloud key' }],
+      ],
+      usage: false,
+    },
+  };
+  let engine = 'free';
+  const facts = document.getElementById('facts');
+  const engCard = document.getElementById('engCard');
+  function renderEngine() {
+    const e = ENGINES[engine];
+    facts.innerHTML = e.rows.map(([k, v]) => `<div><dt>${L(k)}</dt><dd>${L(v)}</dd></div>`).join('');
+    engCard.innerHTML = entryHTML('glance', { usage: e.usage });
+  }
+  const segBtns = [...document.querySelectorAll('#seg button')];
+  segBtns.forEach((b, i) => {
+    b.addEventListener('click', () => {
+      engine = b.dataset.engine;
+      segBtns.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      renderEngine();
+    });
+    b.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const n = segBtns[(i + d + segBtns.length) % segBtns.length];
+      n.focus();
+      n.click();
+    });
+  });
+  rerender.push(renderEngine);
+  renderEngine();
+})();
+</script>
+</body>
+</html>

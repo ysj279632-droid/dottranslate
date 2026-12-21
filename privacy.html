@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隱私權政策 · 譯點 DotTranslate</title>
+<meta name="description" content="譯點 DotTranslate 隱私權政策：開發者沒有任何伺服器，也不會收集、儲存或接收你的任何資料。">
+<link rel="icon" href="assets/icon128.png">
+<style>
+  :root {
+    --bg: #F4F2EE; --surface: #EAE7E0; --card: #FFFFFF;
+    --ink: #1F2D33; --ink-2: #333333; --muted: #6A7073; --line: #DFDBD3;
+    --accent: #28666B; --accent-dark: #205358; --secondary: #ECDEA4;
+    --serif: Georgia, "Times New Roman", "Noto Serif TC", PMingLiU, serif;
+    --sans: "Segoe UI", system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+  }
+  html[data-lang="zh"] .en, html[data-lang="en"] .zh { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.75 var(--sans); }
+  a { color: var(--accent-dark); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(244, 242, 238, .9);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none;
+    color: var(--ink); font: 500 20px var(--serif); }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .back:hover { color: var(--ink); }
+  .lang { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .lang button { border: 0; background: none; padding: 3px 12px; border-radius: 999px; cursor: pointer;
+    font: 600 13px var(--sans); color: var(--muted); white-space: nowrap; }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+  main { max-width: 820px; margin: 0 auto; padding: 72px 32px 96px; }
+  h1 { font: 500 clamp(38px, 5vw, 56px)/1.12 var(--serif); letter-spacing: -.01em; margin: 0 0 12px; }
+  .updated { margin: 0 0 40px; color: var(--muted); font-size: 15px; }
+  .promise { margin: 0 0 56px; padding: 26px 30px; border-radius: 16px; background: var(--accent); color: #fff;
+    font: 400 clamp(20px, 2.2vw, 24px)/1.6 var(--serif); }
+  .promise small { display: block; margin-top: 10px; font: 15px/1.6 var(--sans); color: rgba(255, 255, 255, .82); }
+  h2 { font: 500 28px/1.25 var(--serif); margin: 56px 0 8px; }
+  h2 + p { margin-top: 0; }
+  p { margin: 0 0 16px; color: var(--ink-2); }
+  code { font: .88em/1 Consolas, "Cascadia Mono", monospace; padding: 2px 6px; border-radius: 5px; background: var(--surface); color: var(--ink); overflow-wrap: anywhere; }
+
+  .engines { margin: 20px 0 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+  .engines div { display: grid; grid-template-columns: 11em 1fr; gap: 20px; padding: 18px 24px; border-top: 1px solid var(--line); }
+  .engines div:first-child { border-top: 0; }
+  .engines dt { font-weight: 600; color: var(--ink); }
+  .engines dt small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+  .engines dd { margin: 0; color: var(--ink-2); }
+  .note { font-size: 15px; color: var(--muted); }
+
+  .stored { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
+  .stored li { padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 15px; }
+
+  .nots { margin: 16px 0; padding: 0; list-style: none; }
+  .nots li { position: relative; padding: 10px 0 10px 34px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+  .nots li:last-child { border-bottom: 0; }
+  .nots li::before { content: ""; position: absolute; left: 4px; top: 19px; width: 14px; height: 2px; background: var(--accent);
+    box-shadow: 0 0 0 0 transparent; }
+
+  .contact { margin-top: 56px; padding: 22px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  .contact h2 { margin: 0 0 4px; font-size: 22px; }
+  .contact p { margin: 0; }
+
+  footer { border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; padding-top: 28px; padding-bottom: 40px; font-size: 14px; color: var(--muted); }
+  footer a { color: var(--muted); }
+  footer span { margin-right: auto; }
+
+  @media (max-width: 700px) {
+    .wrap { padding: 0 20px; }
+    .back { display: none; }
+    main { padding: 48px 20px 72px; }
+    .promise { padding: 22px; }
+    .engines div { grid-template-columns: 1fr; gap: 4px; padding: 16px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/icon128.png" alt=""><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></a>
+    <a class="back" href="index.html"><span class="zh">回到首頁</span><span class="en">Back to home</span></a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-setlang="zh" aria-pressed="true">中文</button>
+      <button type="button" data-setlang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <h1><span class="zh">隱私權政策</span><span class="en">Privacy policy</span></h1>
+  <p class="updated"><span class="zh">最後更新：2026-12-20</span><span class="en">Last updated: December 20, 2026</span></p>
+
+  <p class="promise">
+    <span class="zh">開發者沒有任何伺服器，也不會收集、儲存或接收你的任何資料。<small>譯點是一個在你的瀏覽器裡執行的翻譯擴充功能。</small></span>
+    <span class="en">The developer operates no servers and does not collect, store or receive any of your data.<small>DotTranslate runs entirely in your browser.</small></span>
+  </p>
+
+  <h2><span class="zh">會送出哪些資料、送到哪裡</span><span class="en">What is sent, and where</span></h2>
+  <p><span class="zh">只在你使用翻譯功能時，且只送出要翻譯的文字。</span><span class="en">Text is sent only when you translate, and only the text being translated.</span></p>
+
+  <dl class="engines">
+    <div>
+      <dt><span class="zh">免費</span><span class="en">Free</span><small><span class="zh">預設</span><span class="en">Default</span></small></dt>
+      <dd>
+        <span class="zh">不送出：由 Chrome 內建翻譯在你的電腦上處理。內建翻譯無法使用時，送到 MyMemory（<code>api.mymemory.translated.net</code>）。查單字時，單字本身送到 Free Dictionary API（<code>api.dictionaryapi.dev</code>）。</span>
+        <span class="en">Stays on your computer (Chrome's built-in translator), falling back to MyMemory (<code>api.mymemory.translated.net</code>) when the built-in translator is unavailable. Single words are looked up in the Free Dictionary API (<code>api.dictionaryapi.dev</code>).</span>
+      </dd>
+    </div>
+    <div>
+      <dt>Claude<small><span class="zh">你自己的金鑰</span><span class="en">Your own key</span></small></dt>
+      <dd>
+        <span class="zh">送到 Anthropic 的 Claude API（<code>api.anthropic.com</code>），使用你自己的 API 金鑰；截圖翻譯會送出你框選的畫面範圍。</span>
+        <span class="en">Goes directly to Anthropic (<code>api.anthropic.com</code>) using <strong>your own</strong> API key. Screenshot translation sends the area you select.</span>
+      </dd>
+    </div>
+    <div>
+      <dt>Google<small><span class="zh">你自己的金鑰</span><span class="en">Your own key</span></small></dt>
+      <dd>
+        <span class="zh">送到 Google Cloud Translation API（<code>translation.googleapis.com</code>），使用你自己的 API 金鑰；單字也會送到 Free Dictionary API。</span>
+        <span class="en">Goes directly to Google Cloud Translation (<code>translation.googleapis.com</code>) using <strong>your own</strong> API key.</span>
+      </dd>
+    </div>
+  </dl>
+  <p class="note"><span class="zh">這些服務依各自的隱私權政策處理資料。</span><span class="en">Those services handle data under their own privacy policies.</span></p>
+
+  <h2><span class="zh">存在你電腦上的資料</span><span class="en">What stays on your computer</span></h2>
+  <p><span class="zh">存在 <code>chrome.storage.local</code>，不會上傳。移除擴充功能時一併刪除。</span><span class="en">Stored locally only, in <code>chrome.storage.local</code>. Removing the extension deletes them.</span></p>
+  <ul class="stored">
+    <li><span class="zh">設定</span><span class="en">Settings</span></li>
+    <li><span class="zh">你填的 API 金鑰（以 AES-GCM 加密，網頁無法讀取）</span><span class="en">Your API keys (AES-GCM encrypted, not readable by web pages)</span></li>
+    <li><span class="zh">翻譯快取</span><span class="en">A translation cache</span></li>
+    <li><span class="zh">本月用量統計</span><span class="en">This month's usage counters</span></li>
+  </ul>
+
+  <h2><span class="zh">不做的事</span><span class="en">What it never does</span></h2>
+  <ul class="nots">
+    <li><span class="zh">不追蹤瀏覽紀錄。</span><span class="en">No tracking.</span></li>
+    <li><span class="zh">不做分析或廣告。</span><span class="en">No analytics or ads.</span></li>
+    <li><span class="zh">不出售或分享資料。</span><span class="en">No selling or sharing of data.</span></li>
+    <li><span class="zh">不讀取你沒有要求翻譯的網頁內容以外的任何東西。整頁翻譯只在你按下翻譯（或把網站加入「總是翻譯」）時才讀取該頁文字。</span><span class="en">Full-page translation reads a page's text only when you start it, or when you've added the site to “always translate”.</span></li>
+  </ul>
+
+  <section class="contact">
+    <h2><span class="zh">聯絡</span><span class="en">Contact</span></h2>
+    <p><a href="mailto:ysj279632@gmail.com">ysj279632@gmail.com</a></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></span>
+    <a href="index.html"><span class="zh">首頁</span><span class="en">Home</span></a>
+  </div>
+</footer>
+
+<script>
+  // 與首頁共用語言設定（localStorage: dt-lang）
+  (() => {
+    const root = document.documentElement;
+    function setLang(next, save) {
+      root.dataset.lang = next;
+      root.lang = next === 'zh' ? 'zh-Hant' : 'en';
+      document.title = next === 'zh' ? '隱私權政策 · 譯點 DotTranslate' : 'Privacy policy · DotTranslate';
+      document.querySelectorAll('[data-setlang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setlang === next)));
+      if (save) try { localStorage.setItem('dt-lang', next); } catch (e) {}
+    }
+    document.querySelectorAll('[data-setlang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.setlang, true)));
+    let saved = null;
+    try { saved = localStorage.getItem('dt-lang'); } catch (e) {}
+    const q = new URLSearchParams(location.search).get('lang');
+    setLang(q === 'en' || q === 'zh' ? q : saved || (/^zh/i.test(navigator.language) ? 'zh' : 'en'), false);
+  })();
+</script>
+</body>
+</html>
