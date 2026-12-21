@@ -450,7 +450,7 @@
       <div>
         <h2><span class="zh">不用離開正在讀的網頁</span><span class="en">Translate without leaving the page</span></h2>
         <p class="sec-lede"><span class="zh">點一下工具列上的譯點圖示，貼上文字，按 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>。旁邊就是那個視窗，現在就能用。</span><span class="en">Click the DotTranslate icon in the toolbar, paste some text and press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>. That window is right here, and it works.</span></p>
-        <p class="fine"><span class="zh">如果你的 Chrome 有內建翻譯，這裡的翻譯是在你的電腦上真的跑出來的，文字不會送出。</span><span class="en">If your Chrome has the built-in translator, this runs for real on your computer, and your text never leaves it.</span></p>
+        <p class="fine"><span class="zh">Chrome 的內建翻譯準備好時，翻譯在你的電腦上進行，文字不會送出。還沒準備好，或用別的瀏覽器時，會改用免費的線上服務 MyMemory，輸入的文字會送到那裡，結果下方會註明。</span><span class="en">When Chrome's built-in translator is ready, translation runs on your computer and your text isn't sent anywhere. If it isn't ready, or you use another browser, the free online service MyMemory is used instead, so your text is sent to it. The result says which one was used.</span></p>
       </div>
     </div>
   </section>
@@ -1009,32 +1009,53 @@
     else if (s.kind === 'busy') qtOut.innerHTML = `<span class="spin"></span>${L({ zh: '翻譯中…', en: 'Translating…' })}`;
     else if (s.kind === 'download') qtOut.innerHTML = `<span class="spin"></span>${L({ zh: `第一次使用，正在下載翻譯模型 ${s.pct}%`, en: `First run: downloading the translation model, ${s.pct}%` })}`;
     else if (s.kind === 'same') qtOut.innerHTML = muted(L({ zh: '這段文字已經是這個語言了，換一個目標語言試試。', en: 'That text is already in this language. Pick another one.' }));
-    else if (s.kind === 'none') qtOut.innerHTML = muted(L({ zh: '你的瀏覽器沒有內建翻譯，所以這個示範只能翻下面的範例句。裝了譯點之後，會自動改用免費的線上翻譯。', en: "Your browser has no built-in translator, so this demo can only translate the sample sentences below. Once installed, DotTranslate switches to a free online translator." }));
+    else if (s.kind === 'error') qtOut.innerHTML = muted(L({ zh: '暫時連不上翻譯服務，請稍後再試。', en: "Couldn't reach the translation service. Please try again in a moment." }));
     else {
-      const meta = s.real
-        ? L({ zh: '由 Chrome 內建翻譯在你的電腦上翻譯', en: "Translated on your computer by Chrome's built-in translator" })
-        : L({ zh: '範例譯文（你的瀏覽器沒有內建翻譯）', en: 'Sample translation (your browser has no built-in translator)' });
-      qtOut.innerHTML = `<div class="qt-text">${esc(s.text)}</div><div class="qt-meta">${meta}</div>`;
+      const meta = {
+        local: L({ zh: '由 Chrome 內建翻譯在你的電腦上翻譯，文字沒有送出。', en: "Translated on your computer by Chrome's built-in translator. Your text wasn't sent anywhere." }),
+        online: L({ zh: '由免費線上服務 MyMemory 翻譯，輸入的文字已送到該服務。', en: 'Translated by the free online service MyMemory. Your text was sent to it.' }),
+        sample: L({ zh: '範例譯文（線上服務暫時連不上）。', en: 'Sample translation (the online service is unreachable).' }),
+      }[s.mode];
+      const dl = s.downloading
+        ? L({ zh: 'Chrome 正在背景下載內建翻譯模型，下載完成後會改在你的電腦上翻譯。', en: ' Chrome is downloading its built-in translation model in the background. Once it finishes, translation runs on your computer.' })
+        : '';
+      qtOut.innerHTML = `<div class="qt-text">${esc(s.text)}</div><div class="qt-meta">${meta}${dl}</div>`;
     }
   }
-  function getQtTranslator(src, target, run) {
+  // 內建翻譯：第一次要下載模型。下載沒有進度、或下載停住時就不再等，改用線上服務
+  function getQtTranslator(src, target) {
     const key = `${src}>${target}`;
-    if (!qtTranslators.has(key)) {
-      const p = Translator.create({
+    let e = qtTranslators.get(key);
+    if (!e) {
+      e = { progress: false, last: 0, pct: 0, p: null };
+      e.p = Translator.create({
         sourceLanguage: src,
         targetLanguage: target,
         monitor(m) {
-          m.addEventListener('downloadprogress', (e) => {
-            if (run !== qtRun) return;
-            qtState = { kind: 'download', pct: Math.round(e.loaded * 100) };
-            renderQt();
-          });
+          m.addEventListener('downloadprogress', (ev) => { e.progress = true; e.last = Date.now(); e.pct = Math.round(ev.loaded * 100); });
         },
       });
-      qtTranslators.set(key, p);
-      p.catch(() => qtTranslators.delete(key));
+      qtTranslators.set(key, e);
+      e.p.catch(() => qtTranslators.delete(key));
     }
-    return qtTranslators.get(key);
+    return e;
+  }
+  const MM = { 'zh-Hant': 'zh-TW', zh: 'zh-CN' }; // MyMemory 的語言代碼
+  async function onlineTranslate(text, src, target) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text.slice(0, 500)) +
+        '&langpair=' + encodeURIComponent(`${MM[src] || src}|${MM[target] || target}`);
+      const res = await fetch(url, { signal: ctl.signal });
+      const data = await res.json();
+      if (Number(data.responseStatus) !== 200 || !data.responseData || !data.responseData.translatedText) throw new Error('status ' + data.responseStatus);
+      const box = document.createElement('textarea'); // 還原 &#39; 之類的字元
+      box.innerHTML = data.responseData.translatedText;
+      return box.value;
+    } finally {
+      clearTimeout(timer);
+    }
   }
   async function runQt() {
     const run = ++qtRun;
@@ -1046,21 +1067,43 @@
     const src = await detectLang(text);
     if (run !== qtRun) return;
     if (baseOf(src) === baseOf(target)) { qtState = { kind: 'same' }; renderQt(); return; }
+
+    // 1. Chrome 內建翻譯（在這台電腦上執行）。模型已經下載好才用；
+    //    還沒下載好就先在背景下載，這一次改用線上服務，不讓人乾等
+    let downloading = false;
     if ('Translator' in self) {
       try {
-        if ((await Translator.availability({ sourceLanguage: src, targetLanguage: target })) !== 'unavailable') {
-          const tr = await getQtTranslator(src, target, run);
-          const out = await tr.translate(text);
+        const avail = await Translator.availability({ sourceLanguage: src, targetLanguage: target });
+        if (avail === 'available') {
+          const tr = await Promise.race([getQtTranslator(src, target).p, new Promise((r) => setTimeout(() => r(null), 15000))]);
           if (run !== qtRun) return;
-          qtState = { kind: 'result', text: out, real: true };
-          renderQt();
-          return;
+          if (tr) {
+            const out = await tr.translate(text);
+            if (run !== qtRun) return;
+            qtState = { kind: 'result', text: out, mode: 'local' };
+            renderQt();
+            return;
+          }
+        } else if (avail !== 'unavailable') {
+          getQtTranslator(src, target); // 開始（或繼續）在背景下載模型
+          downloading = true;
         }
-      } catch (e) { /* 改用範例句 */ }
+      } catch (err) { /* 改用線上服務 */ }
     }
     if (run !== qtRun) return;
-    const canned = CANNED[text] && CANNED[text][target];
-    qtState = canned ? { kind: 'result', text: canned, real: false } : { kind: 'none' };
+
+    // 2. 免費線上服務 MyMemory（擴充功能在內建翻譯不能用時也是這樣備援）
+    qtState = { kind: 'busy' };
+    renderQt();
+    try {
+      const out = await onlineTranslate(text, src, target);
+      if (run !== qtRun) return;
+      qtState = { kind: 'result', text: out, mode: 'online', downloading };
+    } catch (err) {
+      if (run !== qtRun) return;
+      const canned = CANNED[text] && CANNED[text][target];
+      qtState = canned ? { kind: 'result', text: canned, mode: 'sample' } : { kind: 'error' };
+    }
     renderQt();
   }
   qtGo.addEventListener('click', runQt);
