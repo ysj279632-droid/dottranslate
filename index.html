@@ -27,7 +27,7 @@
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
   h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--ink); }
-  h2 { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.15; letter-spacing: -.01em; margin: 0 0 18px; }
+  h2 { font-size: clamp(32px, 3.6vw, 46px); line-height: 1.15; letter-spacing: -.01em; margin: 0 0 18px; text-wrap: balance; }
   .sec-lede { font-size: 18px; color: var(--ink-2); max-width: 34em; margin: 0; }
   .kbd { display: inline-block; font: 600 .82em/1.5 var(--sans); padding: 0 .5em; border: 1px solid var(--line);
     border-bottom-width: 3px; border-radius: 6px; background: var(--card); color: var(--ink); white-space: nowrap; }
@@ -110,13 +110,32 @@
   .sec { padding: 112px 0; }
   .sec-head { margin-bottom: 48px; }
 
-  /* 捲動示範：整頁雙語 */
-  .scrolly { position: relative; height: 330vh; }
-  .stick { position: sticky; top: 64px; height: calc(100vh - 64px); display: grid;
-    grid-template-columns: minmax(280px, 380px) 1fr; gap: 56px; align-items: center; }
-  .steps p { margin: 0 0 18px; padding-left: 18px; border-left: 2px solid var(--line); color: var(--muted);
-    transition: color .25s, border-color .25s; }
-  .steps p.on { color: var(--ink); border-left-color: var(--accent); }
+  /* 多語言字帶：跟著捲動左右移動 */
+  .langs { position: relative; overflow: hidden; padding: 104px 0 112px; }
+  .langs .sec-head { margin-bottom: 40px; }
+  .band { display: flex; gap: 14px; width: max-content; padding: 4px 0; will-change: transform; }
+  .band + .band { margin-top: 16px; }
+  .wordchip { display: inline-flex; align-items: baseline; gap: 12px; padding: 12px 24px 13px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; white-space: nowrap;
+    font: 400 26px/1.2 var(--serif); transition: border-color .15s, box-shadow .15s; }
+  .wordchip:lang(ja), .wordchip:lang(ko) { font-family: var(--sans); }
+  .wordchip small { font: 600 13px var(--sans); color: var(--muted); }
+  .wordchip:hover, .wordchip.sel { border-color: var(--accent); }
+  .wordchip.sel { box-shadow: 0 0 0 4px var(--accent-a); }
+  .wordchip.sel .w { background: rgba(40, 102, 107, .24); border-radius: 3px; }
+  .entry .lang-line { margin-top: 2px; font-size: 13px; color: var(--muted); }
+
+  /* 整頁雙語：按 Aa 或 Alt+A 操作 */
+  .page-grid { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 56px; align-items: center; }
+  .ctrl { display: grid; gap: 24px; margin-top: 32px; }
+  .ctrl-title { margin: 0 0 8px; font-weight: 600; }
+  .switch { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 600; }
+  .switch input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0;
+    border-radius: 999px; background: var(--line); cursor: pointer; transition: background-color .2s; }
+  .switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(31, 45, 51, .3); transition: transform .2s; }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(18px); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .chips button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
     font: 600 14px var(--sans); color: var(--ink-2); cursor: pointer; }
@@ -134,8 +153,15 @@
   .mock-foot { border-top: 1px solid var(--line); font-size: 12px; }
   .skip-tag { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); padding: 0 10px; border-radius: 999px;
     background: var(--secondary); color: var(--ink); font-size: 12px; opacity: 0; transition: opacity .3s; }
-  .mock.skip .skip-tag { opacity: 1; }
-  .mock-body { padding: 18px 64px 6px 28px; }
+  .mock.on.skip .skip-tag { opacity: 1; }
+  .mock-body { height: 360px; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 18px 64px 24px 28px; scrollbar-width: thin; }
+  .mock-photo { display: block; width: 100%; height: auto; margin: 4px 0 14px; border-radius: 10px; }
+  .mock-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .scroll-hint { position: absolute; left: 50%; bottom: 52px; z-index: 2; transform: translateX(-50%); padding: 3px 14px;
+    border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .mock.on:not(.scrolled) .scroll-hint { opacity: 1; }
+  .trn { display: none; margin-left: 5px; color: var(--accent-dark); }
+  .mock.on:not(.skip) .trn { display: inline; animation: appear .35s ease-out; }
   .mock h3 { margin: 0 0 4px; font-size: 22px; }
   .mock p { margin: 0 0 12px; }
   .aa { position: absolute; right: 0; top: 50%; z-index: 2; width: 42px; height: 42px; border: 1px solid var(--line);
@@ -143,13 +169,17 @@
     font: 600 16px var(--serif); cursor: pointer; box-shadow: -4px 6px 16px -8px rgba(31, 45, 51, .3);
     transition: background-color .2s, color .2s; }
   .aa[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  /* 第一次看到這個網頁時，Aa 按鈕閃三下提示可以按 */
+  .aa.hint::before { content: ""; position: absolute; inset: -1px 0 -1px -1px; border-radius: 12px 0 0 12px;
+    animation: pulse 1.6s ease-out 3; }
+  @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(40, 102, 107, .5); } to { box-shadow: 0 0 0 14px rgba(40, 102, 107, 0); } }
   .tr { display: none; color: var(--ink-2); }
   .tr.loading, .tr.done { display: block; }
   .tr.loading { height: 1.2em; }
   .tr.loading::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%;
     border: 2px solid rgba(40, 102, 107, .25); border-top-color: var(--accent); animation: spin .8s linear infinite; }
   .tr.done { animation: appear .35s ease-out; }
-  .mock.off .tr { display: none; }
+  .mock:not(.on) .tr { display: none; }
   .mock[data-style="dashed"] .tr.done { text-decoration: underline dashed rgba(40, 102, 107, .7);
     text-underline-offset: .25em; text-decoration-thickness: 1px; }
   .mock[data-style="highlight"] .tr.done { width: fit-content; background: rgba(236, 222, 164, .65); border-radius: 3px; padding: 0 .25em; }
@@ -179,6 +209,29 @@
   .badge { display: inline-block; padding: 0 10px; border-radius: 999px; background: var(--secondary); font-size: 13px; }
   .spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 50%;
     border: 2px solid rgba(40, 102, 107, .25); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+
+  /* 快速翻譯：工具列彈出視窗 */
+  .split.rev { grid-template-columns: minmax(300px, 420px) 1fr; }
+  .popup { width: 100%; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .popup-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--card);
+    border-bottom: 1px solid var(--line); font: 500 17px var(--serif); }
+  .popup-head img { width: 24px; height: 24px; border-radius: 6px; }
+  .popup-in { padding: 16px 18px 18px; }
+  .popup label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+  .popup textarea, .popup select { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); color: var(--ink); font: 15px/1.5 var(--sans); outline: none; transition: border-color .15s, box-shadow .15s; }
+  .popup textarea { min-height: 84px; resize: vertical; }
+  .popup textarea:focus, .popup select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-a); }
+  .popup-row { display: flex; gap: 8px; margin-top: 10px; }
+  .popup-row select { flex: 1; width: auto; }
+  .qt-out { min-height: 80px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .qt-out .muted { color: var(--muted); font-size: 15px; }
+  .qt-text { font-size: 17px; line-height: 1.6; white-space: pre-wrap; }
+  .qt-meta { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .samples button { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+    color: var(--ink-2); font: 13px var(--sans); cursor: pointer; }
+  .samples button:hover { border-color: var(--accent); }
 
   /* 三種引擎 */
   .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); }
@@ -224,10 +277,13 @@
     .hero .wrap { grid-template-columns: 1fr; gap: 40px; min-height: 0; padding-top: 40px; }
     .play { padding: 22px 20px 32px; }
     .sec { padding: 80px 0; }
-    .scrolly { height: auto; }
-    .stick { position: static; height: auto; grid-template-columns: 1fr; gap: 28px; }
-    .mock-body { padding: 16px 56px 6px 18px; }
-    .split, .eng { grid-template-columns: 1fr; gap: 32px; }
+    .langs { padding: 72px 0 80px; }
+    .wordchip { font-size: 21px; padding: 10px 18px 11px; }
+    .page-grid { grid-template-columns: 1fr; gap: 32px; }
+    .mock-body { height: 340px; padding: 16px 56px 20px 18px; }
+    .mock-count { display: none; }
+    .split, .split.rev, .eng { grid-template-columns: 1fr; gap: 32px; }
+    .split.rev > .popup { order: 2; }
     .points { grid-template-columns: 1fr; gap: 28px; }
     .flow { grid-template-columns: 1fr; gap: 12px; text-align: center; }
     .wire { width: 2px; height: 48px; margin: 0 auto; }
@@ -248,6 +304,7 @@
     <a class="brand" href="#"><img src="assets/icon128.png" alt=""><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></a>
     <nav>
       <a href="#page"><span class="zh">整頁翻譯</span><span class="en">Whole pages</span></a>
+      <a href="#quick"><span class="zh">快速翻譯</span><span class="en">Quick translate</span></a>
       <a href="#shot"><span class="zh">截圖翻譯</span><span class="en">Screenshots</span></a>
       <a href="#engines"><span class="zh">翻譯引擎</span><span class="en">Engines</span></a>
       <a href="#privacy"><span class="zh">隱私</span><span class="en">Privacy</span></a>
@@ -288,20 +345,28 @@
     </div>
   </section>
 
-  <!-- 整頁雙語（捲動示範） -->
-  <section class="sec" id="page" style="padding-bottom:0">
+  <!-- 多語言：字帶跟著捲動左右移動，滑到字上就翻譯 -->
+  <section class="langs" id="langs">
     <div class="wrap sec-head">
-      <h2><span class="zh">整頁雙語，讀到哪翻到哪</span><span class="en">Whole pages, bilingual as you read</span></h2>
-      <p class="sec-lede"><span class="zh">往下捲動，看一個英文網頁怎麼變成中英對照。</span><span class="en">Keep scrolling to watch an English page turn bilingual.</span></p>
+      <h2><span class="zh">不只英文</span><span class="en">Not just English</span></h2>
+      <p class="sec-lede"><span class="zh">日文、韓文、法文、德文、西班牙文……譯點會自動判斷網頁的語言，翻成你設定的語言。把滑鼠移到任何一個字上試試。</span><span class="en">Japanese, Korean, French, German, Spanish… DotTranslate works out the language and translates into yours. Point at any word to try it.</span></p>
     </div>
-    <div class="scrolly" id="scrolly">
-      <div class="wrap stick">
-        <div class="steps" id="steps">
-          <p data-step="0"><span class="zh">按網頁右側的 Aa，或按 <span class="kbd">Alt</span> + <span class="kbd">A</span>。</span><span class="en">Press the Aa button on the right, or <span class="kbd">Alt</span> + <span class="kbd">A</span>.</span></p>
-          <p data-step="1"><span class="zh">譯文插在每段原文下方，而且只翻你正在讀的那幾段。</span><span class="en">Each translation sits under its paragraph, and only the part you're reading gets translated.</span></p>
-          <p data-step="2"><span class="zh">選單和頁尾自動略過，省時間也省額度。</span><span class="en">Menus and footers are skipped, which saves time and quota.</span></p>
-          <div data-step="3">
-            <p style="margin-bottom:0"><span class="zh">挑一種你喜歡的譯文樣式：</span><span class="en">Pick the look you like:</span></p>
+    <div class="band" id="band1"></div>
+    <div class="band" id="band2"></div>
+    <button class="dot" id="bandDot" type="button" aria-label="Translate word" tabindex="-1"></button>
+    <div class="pop entry" id="bandPop" role="dialog" aria-live="polite"></div>
+  </section>
+
+  <!-- 整頁雙語：按 Aa 或 Alt+A -->
+  <section class="sec" id="page" style="padding-top:24px">
+    <div class="wrap page-grid">
+      <div>
+        <h2><span class="zh">整頁雙語，按一下就好</span><span class="en">Whole pages, bilingual in one click</span></h2>
+        <p class="sec-lede"><span class="zh">按右邊網頁上的 Aa，或按 <span class="kbd">Alt</span> + <span class="kbd">A</span>。譯文會插在每段原文下方，再按一次就切回原文。</span><span class="en">Press Aa on the page to the right, or <span class="kbd">Alt</span> + <span class="kbd">A</span>. Each translation appears under its paragraph. Press again to switch back.</span></p>
+        <div class="ctrl">
+          <label class="switch"><input type="checkbox" id="skipNav" checked><span><span class="zh">略過選單和頁尾</span><span class="en">Skip menus and footers</span></span></label>
+          <div>
+            <p class="ctrl-title"><span class="zh">譯文樣式</span><span class="en">Translation style</span></p>
             <div class="chips" id="chips">
               <button type="button" data-style="dashed" aria-pressed="true"><span class="zh">虛線底線</span><span class="en">Dashed</span></button>
               <button type="button" data-style="highlight" aria-pressed="false"><span class="zh">螢光底</span><span class="en">Highlight</span></button>
@@ -309,25 +374,83 @@
               <button type="button" data-style="muted" aria-pressed="false"><span class="zh">淡色</span><span class="en">Faded</span></button>
             </div>
           </div>
-          <p class="try"><span class="zh">現在就按 <span class="kbd">Alt</span> + <span class="kbd">A</span> 切換原文和對照。</span><span class="en">Press <span class="kbd">Alt</span> + <span class="kbd">A</span> right now to switch back and forth.</span></p>
+          <p class="try" style="margin:0"><span class="zh">只有讀到的段落才會翻譯，省時間也省額度。開啟後，在右邊的網頁裡往下捲動看看。</span><span class="en">Only the paragraphs you reach get translated, which saves time and quota. Turn it on, then scroll inside the page on the right.</span></p>
         </div>
+      </div>
 
-        <div class="mock" id="mock" data-style="dashed" lang="en">
-          <div class="mock-bar"><span class="mock-url">ridgeline-journal.example/the-long-way-up</span><img src="assets/icon128.png" alt=""></div>
-          <div class="mock-nav">Home <span>Trails</span> <span>Gear</span> <span>About</span><span class="skip-tag" lang="zh-Hant"><span class="zh">略過</span><span class="en">Skipped</span></span></div>
-          <div class="mock-body">
-            <h3>The long way up</h3>
-            <div class="tr" lang="zh-Hant">繞遠路上山</div>
-            <p>We left the village before sunrise, when the path was still wet with dew.</p>
-            <div class="tr" lang="zh-Hant">我們在日出前離開村子，那時小徑上還沾著露水。</div>
-            <p>By noon the forest gave way to open ridges, and the wind made every step feel twice as long.</p>
-            <div class="tr" lang="zh-Hant">到了中午，森林換成了開闊的稜線，風讓每一步都像走了兩倍遠。</div>
-            <p>At the summit, nobody spoke. We just sat down and watched the clouds move below us.</p>
-            <div class="tr" lang="zh-Hant">到了山頂，沒有人說話。我們只是坐下來，看著雲在腳下移動。</div>
-          </div>
-          <div class="mock-foot">© Ridgeline Journal <span>Contact</span> <span>Privacy</span><span class="skip-tag" lang="zh-Hant"><span class="zh">略過</span><span class="en">Skipped</span></span></div>
-          <button class="aa" id="aa" type="button" aria-pressed="false" aria-label="Translate page">Aa</button>
+      <div class="mock" id="mock" data-style="dashed" lang="en">
+        <div class="mock-bar"><span class="mock-url">ridgeline-journal.example/the-long-way-up</span><span class="mock-count" id="mockCount"></span><img src="assets/icon128.png" alt=""></div>
+        <div class="mock-nav"><span>Home<span class="trn" lang="zh-Hant">首頁</span></span> <span>Trails<span class="trn" lang="zh-Hant">步道</span></span> <span>Gear<span class="trn" lang="zh-Hant">裝備</span></span> <span>About<span class="trn" lang="zh-Hant">關於</span></span><span class="skip-tag"><span class="zh">略過</span><span class="en">Skipped</span></span></div>
+        <div class="mock-body" id="mockBody">
+          <h3>The long way up</h3>
+          <div class="tr" lang="zh-Hant">繞遠路上山</div>
+          <p>We left the village before sunrise, when the path was still wet with dew.</p>
+          <div class="tr" lang="zh-Hant">我們在日出前離開村子，那時小徑上還沾著露水。</div>
+          <svg class="mock-photo" viewBox="0 0 600 180" aria-hidden="true">
+            <rect width="600" height="180" fill="#D9E6E3"/>
+            <path d="M0 120 L110 60 L200 105 L320 35 L430 100 L510 70 L600 110 L600 180 L0 180 Z" fill="#9DB8B4"/>
+            <path d="M0 150 L150 115 L290 145 L440 112 L600 150 L600 180 L0 180 Z" fill="#5E8B87"/>
+            <circle cx="500" cy="38" r="16" fill="#ECDEA4"/>
+          </svg>
+          <p>By noon the forest gave way to open ridges, and the wind made every step feel twice as long.</p>
+          <div class="tr" lang="zh-Hant">到了中午，森林換成了開闊的稜線，風讓每一步都像走了兩倍遠。</div>
+          <p>Mira had packed far too many snacks, which nobody complained about.</p>
+          <div class="tr" lang="zh-Hant">米拉帶了太多零食，不過沒有人抱怨。</div>
+          <p>Halfway up, a shepherd pointed us toward a shortcut that turned out to be the longest route of all.</p>
+          <div class="tr" lang="zh-Hant">爬到一半，一位牧羊人指給我們一條捷徑，結果那是所有路線裡最長的一條。</div>
+          <p>We laughed about it later, but at the time our legs were not amused.</p>
+          <div class="tr" lang="zh-Hant">後來我們笑著聊起這件事，但當時我們的腿可一點也笑不出來。</div>
+          <p>The trail markers had faded, so we followed a line of stone piles left by other hikers.</p>
+          <div class="tr" lang="zh-Hant">步道標誌已經褪色了，所以我們跟著其他登山客留下的一排石堆走。</div>
+          <p>Someone had tucked a note under the last stone: “Almost there. Don't give up.”</p>
+          <div class="tr" lang="zh-Hant">有人在最後一塊石頭下塞了一張紙條：「快到了，別放棄。」</div>
+          <p>At the summit, nobody spoke. We just sat down and watched the clouds move below us.</p>
+          <div class="tr" lang="zh-Hant">到了山頂，沒有人說話。我們只是坐下來，看著雲在腳下移動。</div>
+          <p>Going down took half the time and felt even shorter.</p>
+          <div class="tr" lang="zh-Hant">下山只花了一半的時間，感覺還更短。</div>
+          <p>That night we slept better than we had in years.</p>
+          <div class="tr" lang="zh-Hant">那天晚上，我們睡得比這幾年來任何一晚都好。</div>
         </div>
+        <div class="mock-foot">© Ridgeline Journal <span>Contact<span class="trn" lang="zh-Hant">聯絡</span></span> <span>Privacy<span class="trn" lang="zh-Hant">隱私</span></span><span class="skip-tag"><span class="zh">略過</span><span class="en">Skipped</span></span></div>
+        <span class="scroll-hint"><span class="zh">在這裡往下捲動</span><span class="en">Scroll in here</span></span>
+        <button class="aa" id="aa" type="button" aria-pressed="false" aria-label="Translate page">Aa</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 快速翻譯：工具列彈出視窗（瀏覽器支援時用內建翻譯真的翻） -->
+  <section class="sec" id="quick" style="padding-top:24px">
+    <div class="wrap split rev">
+      <div class="popup">
+        <div class="popup-head"><img src="assets/icon128.png" alt=""><span class="zh">譯點</span><span class="en">DotTranslate</span></div>
+        <div class="popup-in">
+          <label for="qtIn"><span class="zh">快速翻譯</span><span class="en">Quick translate</span></label>
+          <textarea id="qtIn" rows="3"></textarea>
+          <div class="popup-row">
+            <select id="qtTo" aria-label="Target language">
+              <option value="zh-Hant">繁體中文</option>
+              <option value="zh">简体中文</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="es">Español</option>
+            </select>
+            <button type="button" class="btn primary small" id="qtGo"><span class="zh">翻譯</span><span class="en">Translate</span></button>
+          </div>
+          <div class="qt-out" id="qtOut" aria-live="polite"></div>
+          <div class="samples"><span class="zh">試試：</span><span class="en">Try:</span>
+            <button type="button" data-sample="0" lang="en">See you tomorrow!</button>
+            <button type="button" data-sample="1" lang="en">Where is the nearest train station?</button>
+            <button type="button" data-sample="2" lang="en">This little tool saves me so much time.</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2><span class="zh">不用離開正在讀的網頁</span><span class="en">Translate without leaving the page</span></h2>
+        <p class="sec-lede"><span class="zh">點一下工具列上的譯點圖示，貼上文字，按 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>。旁邊就是那個視窗，現在就能用。</span><span class="en">Click the DotTranslate icon in the toolbar, paste some text and press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span>. That window is right here, and it works.</span></p>
+        <p class="fine"><span class="zh">如果你的 Chrome 有內建翻譯，這裡的翻譯是在你的電腦上真的跑出來的，文字不會送出。</span><span class="en">If your Chrome has the built-in translator, this runs for real on your computer, and your text never leaves it.</span></p>
       </div>
     </div>
   </section>
@@ -640,62 +763,180 @@
   if (document.readyState === 'complete') setTimeout(autoDemo, 900);
   else addEventListener('load', () => setTimeout(autoDemo, 900));
 
-  // ===== 整頁雙語：跟著捲動 =====
-  const scrolly = document.getElementById('scrolly');
-  const mock = document.getElementById('mock');
-  const aa = document.getElementById('aa');
-  const trs = [...mock.querySelectorAll('.tr')];
-  const steps = [...document.querySelectorAll('#steps [data-step]')];
-  const narrow = matchMedia('(max-width: 900px)');
-  let userOff = false;
-  const loadTimers = new Map();
+  const $ = (id) => document.getElementById(id);
 
-  function setTr(el, want) {
-    const has = el.classList.contains('done') ? 'done' : el.classList.contains('loading') ? 'loading' : 'none';
-    if (has === want || (want === 'done' && has === 'loading' && loadTimers.has(el))) return;
-    clearTimeout(loadTimers.get(el));
-    loadTimers.delete(el);
-    el.classList.remove('loading', 'done');
-    if (want === 'none') return;
-    if (want === 'done' && has === 'none' && !reduced) {
-      // 從沒有到完成：先轉一下載入圈
-      el.classList.add('loading');
-      loadTimers.set(el, setTimeout(() => { loadTimers.delete(el); el.classList.remove('loading'); el.classList.add('done'); }, 380));
-    } else {
-      el.classList.add(want);
-    }
+  // ===== 多語言字帶：跟著捲動左右移動，滑到字上出現圓點，再滑到圓點就翻譯 =====
+  const WORDS = [
+    { w: '木漏れ日', lang: 'ja', ro: 'komorebi', zh: '從樹葉間灑落的陽光', en: 'sunlight filtering through the leaves' },
+    { w: 'Fernweh', lang: 'de', zh: '對遠方的嚮往', en: 'a longing for faraway places' },
+    { w: 'sobremesa', lang: 'es', zh: '飯後留在餐桌邊閒聊的時光', en: 'time spent talking at the table after a meal' },
+    { w: '눈치', lang: 'ko', ro: 'nunchi', zh: '察言觀色的能力', en: 'the knack of reading the room' },
+    { w: 'flâner', lang: 'fr', zh: '悠閒地漫步、閒逛', en: 'to stroll around with no particular aim' },
+    { w: 'serendipity', lang: 'en', zh: '意外發現美好事物的運氣', en: 'finding something good without looking for it' },
+    { w: '積ん読', lang: 'ja', ro: 'tsundoku', zh: '買了書卻堆著沒讀', en: 'buying books and leaving them unread' },
+    { w: 'Feierabend', lang: 'de', zh: '下班後的自在時光', en: 'the free time after the workday ends' },
+    { w: 'madrugada', lang: 'es', zh: '凌晨，天亮前的時段', en: 'the small hours before dawn' },
+    { w: '정', lang: 'ko', ro: 'jeong', zh: '日久累積的深厚情誼', en: 'a deep bond that grows over time' },
+    { w: 'dépaysement', lang: 'fr', zh: '身在異地的陌生感', en: 'the feeling of being somewhere unfamiliar' },
+    { w: 'Gemütlichkeit', lang: 'de', zh: '溫暖舒適、讓人放鬆的氛圍', en: 'a warm, cosy, relaxed feeling' },
+    { w: 'いただきます', lang: 'ja', ro: 'itadakimasu', zh: '（用餐前說）我開動了', en: 'said before eating, like “let’s eat”' },
+    { w: 'ojalá', lang: 'es', zh: '但願、希望如此', en: 'hopefully; if only' },
+    { w: 'retrouvailles', lang: 'fr', zh: '久別重逢的喜悅', en: 'the joy of meeting again after a long time' },
+    { w: '화이팅', lang: 'ko', ro: 'hwaiting', zh: '加油！', en: 'you can do it!' },
+    { w: 'wanderlust', lang: 'en', zh: '對旅行的強烈渴望', en: 'a strong desire to travel' },
+  ];
+  const LANGNAME = {
+    ja: { zh: '日文', en: 'Japanese' }, de: { zh: '德文', en: 'German' }, es: { zh: '西班牙文', en: 'Spanish' },
+    ko: { zh: '韓文', en: 'Korean' }, fr: { zh: '法文', en: 'French' }, en: { zh: '英文', en: 'English' },
+  };
+  const langsSec = $('langs');
+  const bands = [$('band1'), $('band2')];
+  const bandDot = $('bandDot');
+  const bandPop = $('bandPop');
+  let bandSel = null;
+  let bandTimer = null;
+
+  function chipHTML(item, i, dup) {
+    return `<button type="button" class="wordchip" lang="${item.lang}" data-i="${i}"${dup ? ' tabindex="-1" aria-hidden="true"' : ''}>` +
+      `<span class="w">${item.w}</span><small>${L(LANGNAME[item.lang])}</small></button>`;
   }
-
-  function update() {
-    let p;
-    if (narrow.matches) {
-      const r = mock.getBoundingClientRect();
-      p = Math.max(0, Math.min(1, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.3)));
-    } else {
-      const r = scrolly.getBoundingClientRect();
-      p = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
-    }
-    const on = p > 0.1 && !userOff;
-    aa.setAttribute('aria-pressed', String(on));
-    mock.classList.toggle('off', !on);
-    trs.forEach((el, i) => {
-      const t = 0.16 + i * 0.12;
-      setTr(el, p >= t + 0.05 ? 'done' : p >= t ? 'loading' : 'none');
+  function buildBand() {
+    const half = Math.ceil(WORDS.length / 2);
+    const rows = [WORDS.slice(0, half).map((w, k) => [w, k]), WORDS.slice(half).map((w, k) => [w, k + half])];
+    rows.forEach((row, r) => {
+      // 每列放兩份，左右移動時才不會露出空白
+      bands[r].innerHTML = row.map(([w, i]) => chipHTML(w, i, false)).join('') + row.map(([w, i]) => chipHTML(w, i, true)).join('');
     });
-    mock.classList.toggle('skip', p > 0.62 && on);
-    const active = p < 0.18 ? 0 : p < 0.62 ? 1 : p < 0.78 ? 2 : 3;
-    steps.forEach((s, i) => s.classList.toggle('on', i === active));
+    hideBand();
+    updateBand();
   }
-  let ticking = false;
-  addEventListener('scroll', () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => { ticking = false; update(); });
-  }, { passive: true });
-  addEventListener('resize', update);
-  update();
+  function updateBand() {
+    const r = langsSec.getBoundingClientRect();
+    let p = (innerHeight - r.top) / (innerHeight + r.height);
+    p = reduced ? 0.5 : Math.max(0, Math.min(1, p));
+    const travel = Math.min(langsSec.clientWidth * 0.6, 700);
+    bands.forEach((b, k) => {
+      const x = k === 0 ? -p * travel : -(1 - p) * travel - 60;
+      b.style.transform = `translate3d(${x}px, 0, 0)`;
+    });
+  }
+  function selectChip(c) {
+    if (bandSel === c) return;
+    hideBand();
+    bandSel = c;
+    c.classList.add('sel');
+    const w = c.querySelector('.w').getBoundingClientRect();
+    const s = langsSec.getBoundingClientRect();
+    bandDot.style.left = w.right - s.left - 6 + 'px';
+    bandDot.style.top = w.top - s.top - 18 + 'px';
+    bandDot.classList.add('show');
+    bandDot.tabIndex = 0;
+  }
+  function renderBandPop() {
+    if (!bandSel) return;
+    const it = WORDS[+bandSel.dataset.i];
+    const dir = it.lang === 'en' && lang === 'en'
+      ? L(LANGNAME.en)
+      : `${L(LANGNAME[it.lang])} → ${L({ zh: '繁體中文', en: 'English' })}`;
+    bandPop.innerHTML = `<div><span class="w">${it.w}</span>${it.ro ? `<span class="kk">${it.ro}</span>` : ''}</div>` +
+      `<div class="lang-line">${dir}</div><div class="zhdef">${L({ zh: it.zh, en: it.en })}</div>`;
+  }
+  function openBand() {
+    if (!bandSel) return;
+    clearTimeout(bandTimer);
+    renderBandPop();
+    const c = bandSel.getBoundingClientRect();
+    const s = langsSec.getBoundingClientRect();
+    const pw = Math.min(340, s.width - 24);
+    bandPop.style.left = Math.max(12, Math.min(c.left - s.left + c.width / 2 - pw / 2, s.width - pw - 12)) + 'px';
+    bandPop.style.top = c.bottom - s.top + 12 + 'px';
+    bandPop.classList.add('show');
+  }
+  function hideBand() {
+    if (bandSel) bandSel.classList.remove('sel');
+    bandSel = null;
+    clearTimeout(bandTimer);
+    bandDot.classList.remove('show');
+    bandDot.tabIndex = -1;
+    bandPop.classList.remove('show');
+  }
+  langsSec.addEventListener('pointerover', (e) => {
+    const c = e.target.closest('.wordchip');
+    if (c && e.pointerType === 'mouse') selectChip(c);
+  });
+  langsSec.addEventListener('click', (e) => {
+    const c = e.target.closest('.wordchip');
+    if (c) { selectChip(c); openBand(); }
+  });
+  langsSec.addEventListener('focusin', (e) => { const c = e.target.closest('.wordchip'); if (c) selectChip(c); });
+  langsSec.addEventListener('pointerleave', hideBand);
+  bandDot.addEventListener('mouseenter', () => { bandTimer = setTimeout(openBand, 350); });
+  bandDot.addEventListener('mouseleave', () => clearTimeout(bandTimer));
+  bandDot.addEventListener('click', openBand);
+  rerender.push(buildBand);
+  buildBand();
 
-  function togglePage() { userOff = !userOff; update(); }
+  // ===== 整頁雙語：按 Aa 或 Alt+A；只翻譯捲到的段落 =====
+  const mock = $('mock');
+  const mockBody = $('mockBody');
+  const aa = $('aa');
+  const mockCount = $('mockCount');
+  const blocks = [...mockBody.querySelectorAll('h3, p')];
+  let pageOn = false;
+
+  // 段落有一半以上出現在這個網頁的可視範圍內，才算「讀到了」
+  function inView(b) {
+    const r = b.getBoundingClientRect();
+    const v = mockBody.getBoundingClientRect();
+    return Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) >= Math.min(r.height, v.height) * 0.5;
+  }
+
+  function renderCount() {
+    const n = blocks.filter((b) => b.nextElementSibling.classList.contains('done')).length;
+    mockCount.textContent = !pageOn
+      ? L({ zh: '原文', en: 'Original' })
+      : L({ zh: `已翻譯 ${n} / ${blocks.length} 段`, en: `${n} of ${blocks.length} translated` });
+  }
+  function translateVisible() {
+    let k = 0;
+    const seen = blocks.filter(inView); // 先一次量好，再插入載入圈（插入會讓下面的段落往下移）
+    seen.forEach((b) => {
+      const tr = b.nextElementSibling;
+      if (tr.classList.contains('done') || tr.classList.contains('loading')) return;
+      tr.classList.add('loading');
+      setTimeout(() => { tr.classList.remove('loading'); tr.classList.add('done'); renderCount(); }, reduced ? 0 : 320 + k++ * 160);
+    });
+  }
+  function applyPage() {
+    mock.classList.toggle('on', pageOn);
+    aa.setAttribute('aria-pressed', String(pageOn));
+    if (pageOn) translateVisible();
+    renderCount();
+  }
+  function togglePage() {
+    pageOn = !pageOn;
+    aa.classList.remove('hint');
+    applyPage();
+  }
+  mockBody.scrollTop = 0;
+  addEventListener('load', () => { mockBody.scrollTop = 0; });
+  let bodyTick = false;
+  mockBody.addEventListener('scroll', () => {
+    if (mockBody.scrollTop > 20) mock.classList.add('scrolled');
+    if (!pageOn || bodyTick) return;
+    bodyTick = true;
+    requestAnimationFrame(() => { bodyTick = false; translateVisible(); });
+  }, { passive: true });
+  // 第一次捲到這個網頁時，讓 Aa 按鈕閃三下
+  const hintIO = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting) && !pageOn && !reduced) { aa.classList.add('hint'); hintIO.disconnect(); }
+  }, { threshold: 0.6 });
+  hintIO.observe(mock);
+  $('skipNav').addEventListener('change', (e) => mock.classList.toggle('skip', e.target.checked));
+  mock.classList.add('skip');
+  rerender.push(renderCount);
+  renderCount();
+
   aa.addEventListener('click', togglePage);
   document.getElementById('chips').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -717,6 +958,127 @@
       document.getElementById('shot').scrollIntoView();
     }
   });
+
+  // 字帶跟著捲動移動；捲動時收起字帶上的圓點和翻譯
+  let ticking = false;
+  addEventListener('scroll', () => {
+    if (bandSel) hideBand();
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; updateBand(); });
+  }, { passive: true });
+  addEventListener('resize', () => { hideBand(); updateBand(); });
+
+  // ===== 快速翻譯：有 Chrome 內建翻譯就真的翻，沒有就用範例句 =====
+  const qtIn = $('qtIn');
+  const qtTo = $('qtTo');
+  const qtGo = $('qtGo');
+  const qtOut = $('qtOut');
+  const SAMPLES = ['See you tomorrow!', 'Where is the nearest train station?', 'This little tool saves me so much time.'];
+  const CANNED = {
+    'See you tomorrow!': { 'zh-Hant': '明天見！', zh: '明天见！', ja: 'また明日！', ko: '내일 봐요!', fr: 'À demain !', de: 'Bis morgen!', es: '¡Hasta mañana!' },
+    'Where is the nearest train station?': { 'zh-Hant': '最近的火車站在哪裡？', zh: '最近的火车站在哪里？', ja: '一番近い駅はどこですか？', ko: '가장 가까운 기차역이 어디예요?', fr: 'Où est la gare la plus proche ?', de: 'Wo ist der nächste Bahnhof?', es: '¿Dónde está la estación de tren más cercana?' },
+    'This little tool saves me so much time.': { 'zh-Hant': '這個小工具幫我省下好多時間。', zh: '这个小工具帮我省下好多时间。', ja: 'この小さなツールのおかげで、すごく時間が節約できます。', ko: '이 작은 도구 덕분에 시간이 정말 많이 절약돼요.', fr: 'Ce petit outil me fait gagner beaucoup de temps.', de: 'Dieses kleine Tool spart mir so viel Zeit.', es: 'Esta pequeña herramienta me ahorra muchísimo tiempo.' },
+  };
+  const qtTranslators = new Map();
+  let qtState = { kind: 'idle' };
+  let qtTouched = false;
+  let qtRun = 0;
+  const baseOf = (c) => String(c || '').split('-')[0].toLowerCase();
+
+  function guessLang(t) {
+    if (/[぀-ヿ]/.test(t)) return 'ja';
+    if (/[가-힯]/.test(t)) return 'ko';
+    if (/[一-鿿]/.test(t)) return 'zh-Hant';
+    return 'en';
+  }
+  async function detectLang(t) {
+    try {
+      if ('LanguageDetector' in self && (await LanguageDetector.availability()) === 'available') {
+        const [top] = await (await LanguageDetector.create()).detect(t);
+        if (top && top.detectedLanguage !== 'und' && top.confidence > 0.5) return top.detectedLanguage;
+      }
+    } catch (e) {}
+    return guessLang(t);
+  }
+  function renderQt() {
+    const s = qtState;
+    const muted = (t) => `<span class="muted">${t}</span>`;
+    if (s.kind === 'idle') qtOut.innerHTML = muted(L({ zh: '譯文會顯示在這裡。', en: 'The translation shows up here.' }));
+    else if (s.kind === 'empty') qtOut.innerHTML = muted(L({ zh: '先輸入一段文字。', en: 'Type something first.' }));
+    else if (s.kind === 'busy') qtOut.innerHTML = `<span class="spin"></span>${L({ zh: '翻譯中…', en: 'Translating…' })}`;
+    else if (s.kind === 'download') qtOut.innerHTML = `<span class="spin"></span>${L({ zh: `第一次使用，正在下載翻譯模型 ${s.pct}%`, en: `First run: downloading the translation model, ${s.pct}%` })}`;
+    else if (s.kind === 'same') qtOut.innerHTML = muted(L({ zh: '這段文字已經是這個語言了，換一個目標語言試試。', en: 'That text is already in this language. Pick another one.' }));
+    else if (s.kind === 'none') qtOut.innerHTML = muted(L({ zh: '你的瀏覽器沒有內建翻譯，所以這個示範只能翻下面的範例句。裝了譯點之後，會自動改用免費的線上翻譯。', en: "Your browser has no built-in translator, so this demo can only translate the sample sentences below. Once installed, DotTranslate switches to a free online translator." }));
+    else {
+      const meta = s.real
+        ? L({ zh: '由 Chrome 內建翻譯在你的電腦上翻譯', en: "Translated on your computer by Chrome's built-in translator" })
+        : L({ zh: '範例譯文（你的瀏覽器沒有內建翻譯）', en: 'Sample translation (your browser has no built-in translator)' });
+      qtOut.innerHTML = `<div class="qt-text">${esc(s.text)}</div><div class="qt-meta">${meta}</div>`;
+    }
+  }
+  function getQtTranslator(src, target, run) {
+    const key = `${src}>${target}`;
+    if (!qtTranslators.has(key)) {
+      const p = Translator.create({
+        sourceLanguage: src,
+        targetLanguage: target,
+        monitor(m) {
+          m.addEventListener('downloadprogress', (e) => {
+            if (run !== qtRun) return;
+            qtState = { kind: 'download', pct: Math.round(e.loaded * 100) };
+            renderQt();
+          });
+        },
+      });
+      qtTranslators.set(key, p);
+      p.catch(() => qtTranslators.delete(key));
+    }
+    return qtTranslators.get(key);
+  }
+  async function runQt() {
+    const run = ++qtRun;
+    const text = qtIn.value.trim();
+    const target = qtTo.value;
+    if (!text) { qtState = { kind: 'empty' }; renderQt(); return; }
+    qtState = { kind: 'busy' };
+    renderQt();
+    const src = await detectLang(text);
+    if (run !== qtRun) return;
+    if (baseOf(src) === baseOf(target)) { qtState = { kind: 'same' }; renderQt(); return; }
+    if ('Translator' in self) {
+      try {
+        if ((await Translator.availability({ sourceLanguage: src, targetLanguage: target })) !== 'unavailable') {
+          const tr = await getQtTranslator(src, target, run);
+          const out = await tr.translate(text);
+          if (run !== qtRun) return;
+          qtState = { kind: 'result', text: out, real: true };
+          renderQt();
+          return;
+        }
+      } catch (e) { /* 改用範例句 */ }
+    }
+    if (run !== qtRun) return;
+    const canned = CANNED[text] && CANNED[text][target];
+    qtState = canned ? { kind: 'result', text: canned, real: false } : { kind: 'none' };
+    renderQt();
+  }
+  qtGo.addEventListener('click', runQt);
+  qtIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runQt(); }
+  });
+  qtTo.addEventListener('change', () => { qtTouched = true; if (qtIn.value.trim()) runQt(); });
+  document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => {
+    qtIn.value = SAMPLES[+b.dataset.sample];
+    runQt();
+  }));
+  function qtLang() {
+    qtIn.placeholder = L({ zh: '輸入或貼上要翻譯的文字', en: 'Type or paste text to translate' });
+    if (!qtTouched) qtTo.value = lang === 'zh' ? 'zh-Hant' : 'es';
+    renderQt();
+  }
+  rerender.push(qtLang);
+  qtLang();
 
   // ===== 截圖翻譯：拖曳框選 =====
   const stage = document.getElementById('stage');
