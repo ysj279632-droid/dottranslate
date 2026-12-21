@@ -15,6 +15,8 @@
     --sans: "Segoe UI", system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
   }
   html[data-lang="zh"] .en, html[data-lang="en"] .zh { display: none !important; }
+  /* 中文一律使用內文字體（標題、品牌名也不用襯線體） */
+  .zh { font-family: var(--sans); }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.75 var(--sans); }
   a { color: var(--accent-dark); }
@@ -25,7 +27,7 @@
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
   .top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
   .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none;
-    color: var(--ink); font: 500 20px var(--serif); }
+    color: var(--ink); font: 500 20px var(--serif); white-space: nowrap; }
   .brand img { width: 32px; height: 32px; border-radius: 8px; }
   .back { color: var(--muted); text-decoration: none; font-size: 15px; }
   .back:hover { color: var(--ink); }
@@ -74,6 +76,7 @@
   @media (max-width: 700px) {
     .wrap { padding: 0 20px; }
     .back { display: none; }
+    .brand { font-size: 18px; gap: 8px; }
     main { padding: 48px 20px 72px; }
     .promise { padding: 22px; }
     .engines div { grid-template-columns: 1fr; gap: 4px; padding: 16px 18px; }
