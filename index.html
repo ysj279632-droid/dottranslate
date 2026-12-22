@@ -110,12 +110,15 @@
   .sec { padding: 112px 0; }
   .sec-head { margin-bottom: 48px; }
 
-  /* 多語言字帶：跟著捲動左右移動 */
+  /* 多語言字帶：自動循環平移，選到字時暫停。每列有 4 份相同內容，移動一份的寬度就能無縫接回 */
   .langs { position: relative; overflow: hidden; padding: 104px 0 112px; }
   .langs .sec-head { margin-bottom: 40px; }
-  .band { display: flex; gap: 14px; width: max-content; padding: 4px 0; will-change: transform; }
+  .band { display: flex; width: max-content; padding: 4px 0; will-change: transform; animation: band-move 55s linear infinite; }
+  #band2 { animation-direction: reverse; }
+  .langs.paused .band { animation-play-state: paused; }
+  @keyframes band-move { to { transform: translate3d(-25%, 0, 0); } }
   .band + .band { margin-top: 16px; }
-  .wordchip { display: inline-flex; align-items: baseline; gap: 12px; padding: 12px 24px 13px; border: 1px solid var(--line);
+  .wordchip { flex: none; margin-right: 14px; display: inline-flex; align-items: baseline; gap: 12px; padding: 12px 24px 13px; border: 1px solid var(--line);
     border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; white-space: nowrap;
     font: 400 26px/1.2 var(--serif); transition: border-color .15s, box-shadow .15s; }
   .wordchip:lang(ja), .wordchip:lang(ko) { font-family: var(--sans); }
@@ -331,7 +334,7 @@
           <a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a>
           <a class="btn ghost" data-link="windows" href="#"><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
         </div>
-        <p class="fine"><span class="zh">免費，不需帳號、不需金鑰。Chrome 線上應用程式商店正在審查，通過後就能安裝。</span><span class="en">Free. No account, no key. The Chrome Web Store listing is in review and will be live soon.</span></p>
+        <p class="fine"><span class="zh">免費，不需帳號、不需金鑰。已在 Chrome 線上應用程式商店上架。</span><span class="en">Free. No account, no key. Now available on the Chrome Web Store.</span></p>
       </div>
 
       <div class="play" id="play">
@@ -345,7 +348,7 @@
     </div>
   </section>
 
-  <!-- 多語言：字帶跟著捲動左右移動，滑到字上就翻譯 -->
+  <!-- 多語言：字帶自動平移，滑到字上就翻譯 -->
   <section class="langs" id="langs">
     <div class="wrap sec-head">
       <h2><span class="zh">不只英文</span><span class="en">Not just English</span></h2>
@@ -558,7 +561,7 @@
 (() => {
   // ===== 連結 =====
   const LINKS = {
-    chrome: '',    // Chrome 線上應用程式商店頁面：審查通過後填入網址；空白時按鈕會顯示「審查中」
+    chrome: 'https://chromewebstore.google.com/detail/epjkpbdpadhpconkoaoopakndieonmnp',    // Chrome 線上應用程式商店頁面；空白時按鈕會顯示「審查中」
     windows: 'downloads/DotTranslate-Windows.zip',
     privacy: 'privacy.html',
   };
@@ -765,7 +768,7 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // ===== 多語言字帶：跟著捲動左右移動，滑到字上出現圓點，再滑到圓點就翻譯 =====
+  // ===== 多語言字帶：自動平移（動畫在 CSS），滑到字上會暫停並出現圓點，再滑到圓點就翻譯 =====
   const WORDS = [
     { w: '木漏れ日', lang: 'ja', ro: 'komorebi', zh: '從樹葉間灑落的陽光', en: 'sunlight filtering through the leaves' },
     { w: 'Fernweh', lang: 'de', zh: '對遠方的嚮往', en: 'a longing for faraway places' },
@@ -804,26 +807,16 @@
     const half = Math.ceil(WORDS.length / 2);
     const rows = [WORDS.slice(0, half).map((w, k) => [w, k]), WORDS.slice(half).map((w, k) => [w, k + half])];
     rows.forEach((row, r) => {
-      // 每列放兩份，左右移動時才不會露出空白
-      bands[r].innerHTML = row.map(([w, i]) => chipHTML(w, i, false)).join('') + row.map(([w, i]) => chipHTML(w, i, true)).join('');
+      // 每列放 4 份（份數要和 CSS 的 -25% 對應），寬螢幕也不會露出空白
+      bands[r].innerHTML = [0, 1, 2, 3].map((n) => row.map(([w, i]) => chipHTML(w, i, n > 0)).join('')).join('');
     });
     hideBand();
-    updateBand();
-  }
-  function updateBand() {
-    const r = langsSec.getBoundingClientRect();
-    let p = (innerHeight - r.top) / (innerHeight + r.height);
-    p = reduced ? 0.5 : Math.max(0, Math.min(1, p));
-    const travel = Math.min(langsSec.clientWidth * 0.6, 700);
-    bands.forEach((b, k) => {
-      const x = k === 0 ? -p * travel : -(1 - p) * travel - 60;
-      b.style.transform = `translate3d(${x}px, 0, 0)`;
-    });
   }
   function selectChip(c) {
     if (bandSel === c) return;
     hideBand();
     bandSel = c;
+    langsSec.classList.add('paused');
     c.classList.add('sel');
     const w = c.querySelector('.w').getBoundingClientRect();
     const s = langsSec.getBoundingClientRect();
@@ -855,6 +848,7 @@
   function hideBand() {
     if (bandSel) bandSel.classList.remove('sel');
     bandSel = null;
+    langsSec.classList.remove('paused');
     clearTimeout(bandTimer);
     bandDot.classList.remove('show');
     bandDot.tabIndex = -1;
@@ -870,6 +864,10 @@
   });
   langsSec.addEventListener('focusin', (e) => { const c = e.target.closest('.wordchip'); if (c) selectChip(c); });
   langsSec.addEventListener('pointerleave', hideBand);
+  // 觸控：點其他地方就收起，字帶繼續移動
+  document.addEventListener('pointerdown', (e) => {
+    if (bandSel && !e.target.closest('.wordchip, #bandDot, #bandPop')) hideBand();
+  });
   bandDot.addEventListener('mouseenter', () => { bandTimer = setTimeout(openBand, 350); });
   bandDot.addEventListener('mouseleave', () => clearTimeout(bandTimer));
   bandDot.addEventListener('click', openBand);
@@ -959,15 +957,9 @@
     }
   });
 
-  // 字帶跟著捲動移動；捲動時收起字帶上的圓點和翻譯
-  let ticking = false;
-  addEventListener('scroll', () => {
-    if (bandSel) hideBand();
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => { ticking = false; updateBand(); });
-  }, { passive: true });
-  addEventListener('resize', () => { hideBand(); updateBand(); });
+  // 捲動或改變視窗大小時收起字帶上的圓點和翻譯
+  addEventListener('scroll', () => { if (bandSel) hideBand(); }, { passive: true });
+  addEventListener('resize', hideBand);
 
   // ===== 快速翻譯：有 Chrome 內建翻譯就真的翻，沒有就用範例句 =====
   const qtIn = $('qtIn');
