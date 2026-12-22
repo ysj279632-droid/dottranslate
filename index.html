@@ -6,19 +6,25 @@
 <title>譯點 DotTranslate · 選字就翻的瀏覽器翻譯</title>
 <meta name="description" content="選取文字，旁邊出現小圓點，滑過就翻譯。整頁中英對照、單字音標與例句、圖片文字翻譯。免費，不需帳號。">
 <link rel="icon" href="assets/icon128.png">
+<link rel="preload" href="assets/fonts/noto-serif-tc-headings.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* 思源宋體 SemiBold，只含主頁和隱私權頁標題、品牌名用到的字；改標題文字時要重新產生字型檔，否則新字會變回正黑體 */
+  @font-face { font-family: "Noto Serif TC Headings"; src: url("assets/fonts/noto-serif-tc-headings.woff2") format("woff2");
+    font-weight: 400 700; font-display: swap; }
   :root {
     --bg: #F4F2EE; --surface: #EAE7E0; --card: #FFFFFF;
     --ink: #1F2D33; --ink-2: #333333; --muted: #6A7073; --line: #DFDBD3;
     --accent: #28666B; --accent-dark: #205358; --secondary: #ECDEA4;
     --accent-a: rgba(40, 102, 107, .18);
     --serif: Georgia, "Times New Roman", "Noto Serif TC", PMingLiU, serif;
+    --serif-zh: Georgia, "Noto Serif TC Headings", "Microsoft JhengHei", "PingFang TC", sans-serif;
     --sans: "Segoe UI", system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
     --shadow: 0 30px 60px -30px rgba(31, 45, 51, .28);
   }
   html[data-lang="zh"] .en, html[data-lang="en"] .zh { display: none !important; }
-  /* 中文一律使用內文字體（標題、品牌名也不用襯線體） */
+  /* 中文內文用黑體，標題和品牌名用思源宋體 */
   .zh { font-family: var(--sans); }
+  h1 .zh, h2 .zh, h3 .zh, .brand .zh { font-family: var(--serif-zh); }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 72px; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); }
