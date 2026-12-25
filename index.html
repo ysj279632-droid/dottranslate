@@ -533,7 +533,7 @@
     </div>
   </section>
 
-  <!-- 介紹影片：按下播放才下載。影片、封面、縮圖都放在 assets/film，不連到外部服務 -->
+  <!-- 介紹影片：按下播放才下載。影片、封面、縮圖都放在 assets/film；播放時從 Cloudflare Pages 上的同一份檔案載入，載不到才用這裡的 -->
   <section class="film" id="film">
     <div class="wrap">
       <div class="film-head">
@@ -1501,7 +1501,7 @@
     const chapAt = (t) => CH.findLastIndex((c) => t >= c[0]);
     const chapName = (i) => (lang === 'zh' ? CH[i][1] : CH[i][2]);
     // 影片來源：填 Cloudflare Pages 的網址（結尾不加 /）就從那裡載入；空白，或那邊載不到時，用網站自己的檔案
-    let FILM_HOST = '';
+    let FILM_HOST = 'https://dottranslate-app.pages.dev';
     if (FILM_HOST) v.crossOrigin = 'anonymous'; // 進度條要讀影片顏色，跨網域時需要
     const file = (ext) => `${FILM_HOST ? FILM_HOST + '/' : ''}assets/film/intro-${lang}${ext}`;
     let scrub = null, resume = false, idleTimer = 0, overBar = false, touch = false, srcLang = '', srcQ = 0, wantPlay = false;
@@ -1585,7 +1585,7 @@
       wake();
     }
     // 自動降畫質：等太久時，照這段時間收到的量估計網速，換成跟得上的畫質；自己選的畫質不動
-    const KBPS = { 1080: 390, 720: 235, 480: 133 }; let slowTimer = 0, stalls = 0;
+    const KBPS = { 1080: 355, 720: 235, 480: 133 }; let slowTimer = 0, stalls = 0;
     const got = () => { let s = 0; for (let k = 0; k < v.buffered.length; k++) s += v.buffered.end(k) - v.buffered.start(k); return s; };
     const stuck = () => pref === 'auto' && q > 480 && wantPlay && !v.ended && scrub === null && !document.hidden && !v.webkitDisplayingFullscreen;
     function watchSlow(ms) {
