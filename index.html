@@ -274,7 +274,7 @@
   .node small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
   .wire { position: relative; height: 2px; margin: 0 12px; background: var(--accent); }
   .wire::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 9px solid var(--accent); border-right: 0; }
-  .wire span { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); white-space: nowrap;
+  .wire > span { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); white-space: nowrap;
     font-size: 14px; color: var(--muted); }
   .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
   .points h3 { margin: 0 0 6px; font-size: 21px; }
@@ -292,7 +292,7 @@
 
 
   /* ---------- 介紹影片：自己做的播放器，操作方式比照 YouTube ---------- */
-  .film { padding: 24px 0 112px; }
+  .film { padding: 24px 0 8px; }
   .film-head { margin-bottom: 36px; }
   .player { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #1F2D33;
     box-shadow: var(--shadow); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -409,7 +409,7 @@
   .p-hold[hidden] { display: none; }
   .player:fullscreen .p-bar { left: 24px; right: 24px; bottom: 24px; }
   @media (hover: none) { .p-vslide { display: none; } .p-btn::after { display: none; } }
-  @media (max-width: 900px) { .film { padding: 0 0 80px; } .player { border-radius: 14px; } .p-bar { left: 8px; right: 8px; bottom: 8px; } .p-row { gap: 6px; margin-top: 6px; } .p-start span { left: 14px; bottom: 12px; } }
+  @media (max-width: 900px) { .film { padding: 0 0 8px; } .player { border-radius: 14px; } .p-bar { left: 8px; right: 8px; bottom: 8px; } .p-row { gap: 6px; margin-top: 6px; } .p-start span { left: 14px; bottom: 12px; } }
   @media (max-width: 560px) { .p-chap { display: none; } .p-btn { width: 36px; height: 36px; } .p-btn svg { width: 21px; height: 21px; } .p-info { height: 36px; padding: 0 13px; } .p-time { font-size: 13px; } .p-seek { height: 18px; } .p-seg { top: 7px; } .p-knob { top: 9px; } .p-tip { width: 128px; margin-left: -64px; } .p-tip div { height: 67.5px; } }
   @media (max-width: 560px) { .p-menu:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); width: 246px; padding: 5px; right: 0; } .p-menu[data-kind="qual"]:not([hidden]) { grid-template-columns: 1fr 1fr; } .p-speed { width: auto; min-width: 42px; padding: 0 9px !important; font-size: 13px !important; } .p-row { gap: 5px; } .p-menu button { gap: 6px; padding: 7px 6px !important; } .p-end { gap: 10px; padding: 0 12px 62px; } .p-end .btn, .player .p-end button.btn { padding: 9px 14px; font-size: 14px; } .p-end .btn img { width: 18px; height: 18px; } }
 
@@ -433,7 +433,7 @@
     .flow { grid-template-columns: 1fr; gap: 12px; text-align: center; }
     .wire { width: 2px; height: 48px; margin: 0 auto; }
     .wire::after { right: -5px; top: auto; bottom: -2px; border: 6px solid transparent; border-top: 9px solid var(--accent); border-bottom: 0; }
-    .wire span { left: 16px; top: 50%; transform: translateY(-50%); }
+    .wire > span { left: 16px; top: 50%; transform: translateY(-50%); width: max-content; max-width: calc(50vw - 24px); white-space: normal; text-align: left; line-height: 1.4; }
     .facts div { grid-template-columns: 7em 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -491,18 +491,6 @@
     </div>
   </section>
 
-  <!-- 多語言：字帶自動平移，滑到字上就翻譯 -->
-  <section class="langs" id="langs">
-    <div class="wrap sec-head">
-      <h2><span class="zh">不只英文</span><span class="en">Not just English</span></h2>
-      <p class="sec-lede"><span class="zh">日文、韓文、法文、德文、西班牙文……譯點會自動判斷網頁的語言，翻成你設定的語言。把滑鼠移到任何一個字上試試。</span><span class="en">Japanese, Korean, French, German, Spanish… DotTranslate works out the language and translates into yours. Point at any word to try it.</span></p>
-    </div>
-    <div class="band" id="band1"></div>
-    <div class="band" id="band2"></div>
-    <button class="dot" id="bandDot" type="button" aria-label="Translate word" tabindex="-1"></button>
-    <div class="pop entry" id="bandPop" role="dialog" aria-live="polite"></div>
-  </section>
-
   <!-- 介紹影片：按下播放才下載。影片、封面、縮圖都放在 assets/film，不連到外部服務 -->
   <section class="film" id="film">
     <div class="wrap">
@@ -534,6 +522,18 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- 多語言：字帶自動平移，滑到字上就翻譯 -->
+  <section class="langs" id="langs">
+    <div class="wrap sec-head">
+      <h2><span class="zh">不只英文</span><span class="en">Not just English</span></h2>
+      <p class="sec-lede"><span class="zh">日文、韓文、法文、德文、西班牙文……譯點會自動判斷網頁的語言，翻成你設定的語言。把滑鼠移到任何一個字上試試。</span><span class="en">Japanese, Korean, French, German, Spanish… DotTranslate works out the language and translates into yours. Point at any word to try it.</span></p>
+    </div>
+    <div class="band" id="band1"></div>
+    <div class="band" id="band2"></div>
+    <button class="dot" id="bandDot" type="button" aria-label="Translate word" tabindex="-1"></button>
+    <div class="pop entry" id="bandPop" role="dialog" aria-live="polite"></div>
   </section>
 
   <!-- 整頁雙語：按 Aa 或 Alt+A -->
