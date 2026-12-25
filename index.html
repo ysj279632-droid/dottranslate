@@ -1503,14 +1503,14 @@
     const chapAt = (t) => CH.findLastIndex((c) => t >= c[0]);
     const chapName = (i) => (lang === 'zh' ? CH[i][1] : CH[i][2]);
     // 影片來源：填 Cloudflare Pages 的網址（結尾不加 /）就從那裡載入；空白，或那邊載不到時，用網站自己的檔案
-    let FILM_HOST = 'https://dottranslate-app.pages.dev';
+    let FILM_HOST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : 'https://dottranslate-app.pages.dev'; // 本機預覽用自己的檔案
     if (FILM_HOST) v.crossOrigin = 'anonymous'; // 進度條要讀影片顏色，跨網域時需要
-    const file = (ext) => `${FILM_HOST ? FILM_HOST + '/' : ''}assets/film/intro-${lang}${ext}`;
+    const file = (ext) => `${FILM_HOST ? FILM_HOST + '/' : ''}assets/film/intro-${lang}${ext}?v=2`; // 換影片檔時把 v 加 1，看過舊檔的人才會拿到新的
     let scrub = null, resume = false, idleTimer = 0, overBar = false, touch = false, srcLang = '', srcQ = 0, wantPlay = false;
 
-    // ----- 畫質：自動時，電腦用 1080p、手機用 720p、開了省流量或網路很慢時用 480p -----
-    const QUALS = [1080, 720, 480], hold = $('pHold');
-    const pick = () => { const c = navigator.connection; return c && (c.saveData || /2g/.test(c.effectiveType)) ? 480 : matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 560 ? 720 : 1080; };
+    // ----- 畫質：自動時，電腦用 1080p，手機、開了省流量或網路慢時用 720p -----
+    const QUALS = [1080, 720], hold = $('pHold');
+    const pick = () => { const c = navigator.connection; return (c && (c.saveData || /2g/.test(c.effectiveType))) || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 560) ? 720 : 1080; };
     let pref = 'auto', cap = 720, best = 720, q = Math.min(pick(), cap); // cap：自動畫質的上限，還不知道網速時先用 720p，測過後調整，播放中跟不上再往下降；best：測網速的結果
     const auto = () => Math.min(pick(), cap);
 
@@ -1587,9 +1587,9 @@
       wake();
     }
     // 自動降畫質：等太久時，照這段時間收到的量估計網速，換成跟得上的畫質；自己選的畫質不動
-    const KBPS = { 1080: 355, 720: 235, 480: 133 }; let slowTimer = 0, stalls = 0;
+    const KBPS = { 1080: 212, 720: 115 }; let slowTimer = 0, stalls = 0;
     const got = () => { let s = 0; for (let k = 0; k < v.buffered.length; k++) s += v.buffered.end(k) - v.buffered.start(k); return s; };
-    const stuck = () => pref === 'auto' && q > 480 && wantPlay && !v.ended && scrub === null && !document.hidden && !v.webkitDisplayingFullscreen;
+    const stuck = () => pref === 'auto' && q > 720 && wantPlay && !v.ended && scrub === null && !document.hidden && !v.webkitDisplayingFullscreen;
     function watchSlow(ms) {
       clearTimeout(slowTimer); if (!stuck()) return;
       const src = v.currentSrc, had = got(), t0 = performance.now();
@@ -1597,7 +1597,7 @@
         if (!stuck() || !has('waiting')) return;
         const speed = src === v.currentSrc ? Math.max(0, got() - had) * KBPS[q] / ((performance.now() - t0) / 1000) : 0;
         if (speed > KBPS[q] * 1.2) { watchSlow(2000); return; } // 其實跟得上，再等一下
-        cap = QUALS.find((x) => x < q && KBPS[x] * 1.3 < speed) || 480; setQual('auto');
+        cap = QUALS.find((x) => x < q && KBPS[x] * 1.3 < speed) || 720; setQual('auto');
       }, ms);
     }
     const unhold = () => { if (filling) return; hold.hidden = true; cls('waiting', false); clearTimeout(slowTimer); };
@@ -1618,15 +1618,15 @@
     // 測網速：影片快捲到、或滑鼠移到「看影片」時，先抓一小段，挑跟得上的畫質（省流量時不測）
     let probe = null;
     async function measure() {
-      if (probe || has('started') || pick() === 480) return;
+      if (probe || has('started') || pick() === 720) return;
       probe = new AbortController(); let n = 0, t0 = 0;
       try {
-        const r = (await fetch(file('-480.mp4'), { signal: probe.signal, cache: 'no-store' })).body.getReader();
+        const r = (await fetch(file('-720.mp4'), { signal: probe.signal, cache: 'no-store' })).body.getReader();
         for (;;) { const { done, value } = await r.read(); if (done) break; if (!t0) t0 = performance.now(); else n += value.length; if (n > 1.5e6 || performance.now() - t0 > 2500) break; }
       } catch { /* 按下播放就停止測，用已經收到的部分估計 */ }
       const ms = performance.now() - t0; probe.abort();
       if (!t0 || (n < 1e5 && ms < 1000)) return; // 收到的太少，不準
-      best = QUALS.find((x) => KBPS[x] * 2.2 < n / ms) || 480; // 網速會起伏，要有兩倍以上的餘裕
+      best = QUALS.find((x) => KBPS[x] * 1.6 < n / ms) || 720; // 網速會起伏，要留餘裕
       if (!has('started')) { cap = best; if (pref === 'auto') setQual('auto'); }
     }
     new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); measure(); } }, { rootMargin: '60% 0px' }).observe(box);
