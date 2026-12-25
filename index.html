@@ -1506,7 +1506,8 @@
     // ----- 畫質：自動時，電腦用 1080p、手機用 720p、開了省流量或網路很慢時用 480p -----
     const QUALS = [1080, 720, 480], hold = $('pHold');
     const pick = () => { const c = navigator.connection; return c && (c.saveData || /2g/.test(c.effectiveType)) ? 480 : matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 560 ? 720 : 1080; };
-    let pref = 'auto', q = pick();
+    let pref = 'auto', cap = 1080, q = pick(); // cap：網路跟不上時，自動畫質的上限會往下降
+    const auto = () => Math.min(pick(), cap);
 
     const segs = CH.map((c, i) => {
       const s = document.createElement('div'), end = i + 1 < CH.length ? CH[i + 1][0] : DUR;
@@ -1570,7 +1571,9 @@
     }
     // 換畫質：先留住目前的畫面，新檔案從同一秒接上後再拿掉
     function setQual(p) {
-      pref = p; q = p === 'auto' ? pick() : p; $('pQual').textContent = q + 'p';
+      if (p === 'auto' && pref !== 'auto') { cap = 1080; stalls = 0; }
+      pref = p; q = p === 'auto' ? auto() : p; $('pQual').textContent = q + 'p';
+      if (!menu.hidden && kind === 'qual') drawMenu();
       if (has('started') && srcLang && srcQ !== q && !v.ended) {
         const t = pending ?? v.currentTime, go = wantPlay;
         if (v.readyState > 1) { hold.width = v.videoWidth; hold.height = v.videoHeight; hold.getContext('2d').drawImage(v, 0, 0); hold.hidden = false; }
@@ -1578,7 +1581,21 @@
       }
       wake();
     }
-    const unhold = () => { hold.hidden = true; cls('waiting', false); };
+    // 自動降畫質：等太久時，照這段時間收到的量估計網速，換成跟得上的畫質；自己選的畫質不動
+    const KBPS = { 1080: 390, 720: 235, 480: 133 }; let slowTimer = 0, stalls = 0;
+    const got = () => { let s = 0; for (let k = 0; k < v.buffered.length; k++) s += v.buffered.end(k) - v.buffered.start(k); return s; };
+    const stuck = () => pref === 'auto' && q > 480 && wantPlay && !v.ended && scrub === null && !document.hidden && !v.webkitDisplayingFullscreen;
+    function watchSlow(ms) {
+      clearTimeout(slowTimer); if (!stuck()) return;
+      const src = v.currentSrc, had = got(), t0 = performance.now();
+      slowTimer = setTimeout(() => {
+        if (!stuck() || !has('waiting')) return;
+        const speed = src === v.currentSrc ? Math.max(0, got() - had) * KBPS[q] / ((performance.now() - t0) / 1000) : 0;
+        if (speed > KBPS[q] * 1.2) { watchSlow(2000); return; } // 其實跟得上，再等一下
+        cap = QUALS.find((x) => x < q && KBPS[x] * 1.3 < speed) || 480; setQual('auto');
+      }, ms);
+    }
+    const unhold = () => { hold.hidden = true; cls('waiting', false); clearTimeout(slowTimer); };
     function pause() { wantPlay = false; v.pause(); buttons(); }
     function toggle(show = true) { if (wantPlay && !v.ended) { pause(); if (show) flash(I.pause); } else { play(); if (show) flash(I.play); } }
     let pending = null;
@@ -1604,7 +1621,10 @@
     v.addEventListener('play', () => { if (!raf) raf = requestAnimationFrame(loop); wake(); });
     v.addEventListener('playing', unhold);
     v.addEventListener('canplay', () => { if (!v.seeking) unhold(); });
-    v.addEventListener('waiting', () => cls('waiting', true));
+    v.addEventListener('waiting', () => {
+      cls('waiting', true); if (v.seeking || v.readyState < 1 || v.currentTime < .3) return watchSlow(4000); // 剛開始或剛跳段，本來就要等一下
+      watchSlow(++stalls > 1 ? 800 : 2500); // 播到一半卡住，第二次起就不再多等
+    });
     v.addEventListener('pause', () => { if (scrub === null && !v.ended && v.readyState > 2) wantPlay = false; buttons(); cls('idle', false); }); // 也處理耳機按鍵等外部暫停
     v.addEventListener('playing', () => { if (scrub === null) wantPlay = true; buttons(); });
     v.addEventListener('ended', () => { wantPlay = false; cls('waiting', false); cls('ended', true); cls('dark', true); buttons(); paint(); cls('idle', false); });
@@ -1681,7 +1701,7 @@
       const row = (val, on, text) => `<button type="button" role="menuitemradio" aria-checked="${on}" data-val="${val}">${text}</button>`;
       menu.dataset.kind = kind; menu.setAttribute('aria-label', L(T[kind]));
       menu.innerHTML = kind === 'chap' ? CH.map((c, i) => row(i, i === chapAt(v.currentTime), `<time>${fmt(c[0])}</time><span>${chapName(i)}</span>`)).join('') : kind === 'speed' ? RATES.map((r) => row(r, r === rate, r === 1 ? L(T.normal) : r + '×')).join('')
-        : QUALS.map((x) => row(x, x === pref, x + 'p')).join('') + row('auto', pref === 'auto', `${L(T.auto)} (${pick()}p)`);
+        : QUALS.map((x) => row(x, x === pref, x + 'p')).join('') + row('auto', pref === 'auto', `${L(T.auto)} (${auto()}p)`);
     }
     function openMenu(on, k = kind) {
       kind = k; Object.values(OPEN).forEach((id) => $(id).setAttribute('aria-expanded', String(on && $(id) === opener())));
