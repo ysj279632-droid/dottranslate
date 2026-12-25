@@ -1500,7 +1500,10 @@
     const total = () => (isFinite(v.duration) && v.duration ? v.duration : DUR);
     const chapAt = (t) => CH.findLastIndex((c) => t >= c[0]);
     const chapName = (i) => (lang === 'zh' ? CH[i][1] : CH[i][2]);
-    const file = (ext) => `assets/film/intro-${lang}${ext}`;
+    // 影片來源：填 Cloudflare Pages 的網址（結尾不加 /）就從那裡載入；空白，或那邊載不到時，用網站自己的檔案
+    let FILM_HOST = '';
+    if (FILM_HOST) v.crossOrigin = 'anonymous'; // 進度條要讀影片顏色，跨網域時需要
+    const file = (ext) => `${FILM_HOST ? FILM_HOST + '/' : ''}assets/film/intro-${lang}${ext}`;
     let scrub = null, resume = false, idleTimer = 0, overBar = false, touch = false, srcLang = '', srcQ = 0, wantPlay = false;
 
     // ----- 畫質：自動時，電腦用 1080p、手機用 720p、開了省流量或網路很慢時用 480p -----
@@ -1633,7 +1636,10 @@
     v.addEventListener('volumechange', buttons);
     v.addEventListener('progress', paint);
     v.addEventListener('timeupdate', paint);
-    v.addEventListener('error', () => { if (!v.getAttribute('src')) return; $('pError').hidden = false; wantPlay = false; srcLang = ''; hold.hidden = true; ['started', 'waiting', 'idle'].forEach((c) => cls(c, false)); buttons(); });
+    v.addEventListener('error', () => {
+      if (!v.getAttribute('src')) return;
+      if (FILM_HOST) { const t = v.currentTime, go = wantPlay; FILM_HOST = ''; v.removeAttribute('crossorigin'); load(t); v.playbackRate = rate; if (go) play(); return; } // 換回網站自己的檔案，從同一秒接著播
+      $('pError').hidden = false; wantPlay = false; srcLang = ''; hold.hidden = true; ['started', 'waiting', 'idle'].forEach((c) => cls(c, false)); buttons(); });
     document.addEventListener('fullscreenchange', () => { buttons(); wake(); });
     // 先讓按鈕沉到底再載入影片，否則載入時畫面頓一下，就看不到按下去的動作
     function pressStart() {
