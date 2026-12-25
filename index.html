@@ -1509,7 +1509,7 @@
     // ----- 畫質：自動時，電腦用 1080p、手機用 720p、開了省流量或網路很慢時用 480p -----
     const QUALS = [1080, 720, 480], hold = $('pHold');
     const pick = () => { const c = navigator.connection; return c && (c.saveData || /2g/.test(c.effectiveType)) ? 480 : matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 560 ? 720 : 1080; };
-    let pref = 'auto', cap = 1080, q = pick(); // cap：網路跟不上時，自動畫質的上限會往下降
+    let pref = 'auto', cap = 720, best = 720, q = Math.min(pick(), cap); // cap：自動畫質的上限，還不知道網速時先用 720p，測過後調整，播放中跟不上再往下降；best：測網速的結果
     const auto = () => Math.min(pick(), cap);
 
     const segs = CH.map((c, i) => {
@@ -1567,20 +1567,20 @@
     bar.addEventListener('focusin', wake);
 
     // ----- 播放 -----
-    function load(at) { srcLang = lang; srcQ = q; v.src = file(q === 1080 ? '.mp4' : `-${q}.mp4`); if (at) v.currentTime = at; tip.firstChild.style.backgroundImage = `url(${file('-thumbs.jpg')})`; }
+    function load(at) { srcLang = lang; srcQ = q; v.src = file(q === 1080 ? '.mp4' : `-${q}.mp4`); if (at) v.currentTime = at; fill(3); tip.firstChild.style.backgroundImage = `url(${file('-thumbs.jpg')})`; }
     function play() {
       $('pError').hidden = true; if (srcLang !== lang || srcQ !== q) load(0); cls('started', true); wantPlay = true; buttons(); wake();
       const p = v.play(); if (p) p.catch((err) => { if (err.name === 'NotAllowedError') { wantPlay = false; buttons(); } });
     }
     // 換畫質：先留住目前的畫面，新檔案從同一秒接上後再拿掉
     function setQual(p) {
-      if (p === 'auto' && pref !== 'auto') { cap = 1080; stalls = 0; }
+      if (p === 'auto' && pref !== 'auto') { cap = best; stalls = 0; }
       pref = p; q = p === 'auto' ? auto() : p; $('pQual').textContent = q + 'p';
       if (!menu.hidden && kind === 'qual') drawMenu();
       if (has('started') && srcLang && srcQ !== q && !v.ended) {
         const t = pending ?? v.currentTime, go = wantPlay;
         if (v.readyState > 1) { hold.width = v.videoWidth; hold.height = v.videoHeight; hold.getContext('2d').drawImage(v, 0, 0); hold.hidden = false; }
-        v.preload = 'auto'; load(t); v.playbackRate = rate; cls('waiting', true); if (go) play();
+        v.preload = 'auto'; load(t); cls('waiting', true); if (go) play();
       }
       wake();
     }
@@ -1598,7 +1598,37 @@
         cap = QUALS.find((x) => x < q && KBPS[x] * 1.3 < speed) || 480; setQual('auto');
       }, ms);
     }
-    const unhold = () => { hold.hidden = true; cls('waiting', false); clearTimeout(slowTimer); };
+    const unhold = () => { if (filling) return; hold.hidden = true; cls('waiting', false); clearTimeout(slowTimer); };
+    // 先存幾秒再播：剛載入或播到一半斷掉時，速度先設為 0，存夠了才繼續，免得走走停停
+    let filling = 0;
+    const setSpeed = () => { v.playbackRate = filling ? 0 : has('fast') ? 2 : rate; };
+    const ahead = () => { const t = v.currentTime; for (let k = 0; k < v.buffered.length; k++) if (v.buffered.start(k) <= t + .1 && v.buffered.end(k) > t) return v.buffered.end(k) - t; return 0; };
+    function fill(sec) {
+      clearInterval(filling); const t0 = performance.now(), src = v.src;
+      filling = setInterval(() => {
+        const a = ahead(), late = performance.now() - t0;
+        const ok = !wantPlay || v.error || a >= sec * (has('fast') ? 2 : rate) || (a && v.currentTime + a > total() - .3) || (late > 8000 && a > .5) || (v.readyState === 4 && v.networkState === 1);
+        if (!ok || v.seeking && wantPlay) return;
+        clearInterval(filling); filling = 0; setSpeed(); if (v.readyState > 2) unhold();
+      }, 100);
+      setSpeed(); if (has('started')) cls('waiting', true);
+    }
+    // 測網速：影片快捲到、或滑鼠移到「看影片」時，先抓一小段，挑跟得上的畫質（省流量時不測）
+    let probe = null;
+    async function measure() {
+      if (probe || has('started') || pick() === 480) return;
+      probe = new AbortController(); let n = 0, t0 = 0;
+      try {
+        const r = (await fetch(file('-480.mp4'), { signal: probe.signal, cache: 'no-store' })).body.getReader();
+        for (;;) { const { done, value } = await r.read(); if (done) break; if (!t0) t0 = performance.now(); else n += value.length; if (n > 1.5e6 || performance.now() - t0 > 2500) break; }
+      } catch { /* 按下播放就停止測，用已經收到的部分估計 */ }
+      const ms = performance.now() - t0; probe.abort();
+      if (!t0 || (n < 1e5 && ms < 1000)) return; // 收到的太少，不準
+      best = QUALS.find((x) => KBPS[x] * 2.2 < n / ms) || 480; // 網速會起伏，要有兩倍以上的餘裕
+      if (!has('started')) { cap = best; if (pref === 'auto') setQual('auto'); }
+    }
+    new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); measure(); } }, { rootMargin: '60% 0px' }).observe(box);
+    document.querySelectorAll('.film-link').forEach((a) => ['pointerenter', 'focus'].forEach((n) => a.addEventListener(n, measure, { once: true })));
     function pause() { wantPlay = false; v.pause(); buttons(); }
     function toggle(show = true) { if (wantPlay && !v.ended) { pause(); if (show) flash(I.pause); } else { play(); if (show) flash(I.play); } }
     let pending = null;
@@ -1626,7 +1656,7 @@
     v.addEventListener('canplay', () => { if (!v.seeking) unhold(); });
     v.addEventListener('waiting', () => {
       cls('waiting', true); if (v.seeking || v.readyState < 1 || v.currentTime < .3) return watchSlow(4000); // 剛開始或剛跳段，本來就要等一下
-      watchSlow(++stalls > 1 ? 800 : 2500); // 播到一半卡住，第二次起就不再多等
+      if (!filling) fill(5); watchSlow(++stalls > 1 ? 800 : 1500); // 播到一半卡住，第二次起就不再多等
     });
     v.addEventListener('pause', () => { if (scrub === null && !v.ended && v.readyState > 2) wantPlay = false; buttons(); cls('idle', false); }); // 也處理耳機按鍵等外部暫停
     v.addEventListener('playing', () => { if (scrub === null) wantPlay = true; buttons(); });
@@ -1638,12 +1668,12 @@
     v.addEventListener('timeupdate', paint);
     v.addEventListener('error', () => {
       if (!v.getAttribute('src')) return;
-      if (FILM_HOST) { const t = v.currentTime, go = wantPlay; FILM_HOST = ''; v.removeAttribute('crossorigin'); load(t); v.playbackRate = rate; if (go) play(); return; } // 換回網站自己的檔案，從同一秒接著播
+      if (FILM_HOST) { const t = v.currentTime, go = wantPlay; FILM_HOST = ''; v.removeAttribute('crossorigin'); load(t); if (go) play(); return; } // 換回網站自己的檔案，從同一秒接著播
       $('pError').hidden = false; wantPlay = false; srcLang = ''; hold.hidden = true; ['started', 'waiting', 'idle'].forEach((c) => cls(c, false)); buttons(); });
     document.addEventListener('fullscreenchange', () => { buttons(); wake(); });
     // 先讓按鈕沉到底再載入影片，否則載入時畫面頓一下，就看不到按下去的動作
     function pressStart() {
-      if (has('press')) return; cls('press', true);
+      if (has('press')) return; cls('press', true); if (probe) probe.abort();
       setTimeout(() => { play(); requestAnimationFrame(() => setTimeout(() => cls('press', false), 70)); }, 100);
     }
     $('pStart').addEventListener('click', () => { pressStart(); box.focus({ preventScroll: true }); });
@@ -1657,8 +1687,8 @@
       hold2x('pointer', () => { held = true; });
     });
     // 按住（滑鼠、手指或空白鍵）半秒後變兩倍速（暫停時會直接開始播），放開就恢復原本的速度
-    function hold2x(by, then) { if (holdBy) return; holdBy = by; holdTimer = setTimeout(() => { if (then) then(); if (v.paused) play(); v.playbackRate = 2; openMenu(false); cls('fast', true); wake(); }, 500); }
-    function release(by) { if (holdBy !== by) return false; holdBy = ''; clearTimeout(holdTimer); const was = has('fast'); if (was) { cls('fast', false); v.playbackRate = rate; if (!has('idle')) wake(); } return was; }
+    function hold2x(by, then) { if (holdBy) return; holdBy = by; holdTimer = setTimeout(() => { if (then) then(); if (v.paused) play(); openMenu(false); cls('fast', true); setSpeed(); wake(); }, 500); }
+    function release(by) { if (holdBy !== by) return false; holdBy = ''; clearTimeout(holdTimer); const was = has('fast'); if (was) { cls('fast', false); setSpeed(); if (!has('idle')) wake(); } return was; }
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => v.addEventListener(n, () => release('pointer')));
     // 空白鍵：放開時才決定，短按是播放或暫停，按住過就只恢復速度
     let space = false;
@@ -1700,7 +1730,7 @@
 
     // ----- 章節、速度與畫質選單 -----
     const RATES = [.5, .75, 1, 1.25, 1.5, 2];
-    function setRate(r, show) { rate = r; v.playbackRate = r; v.defaultPlaybackRate = r; $('pSpeed').textContent = r + '×'; drawMenu(); if (show) flash(`<span>${r}×</span>`, '', true); wake(); }
+    function setRate(r, show) { rate = r; setSpeed(); v.defaultPlaybackRate = r; $('pSpeed').textContent = r + '×'; drawMenu(); if (show) flash(`<span>${r}×</span>`, '', true); wake(); }
     const OPEN = { chap: 'pInfo', speed: 'pSpeed', qual: 'pQual' }; let kind = 'speed'; const opener = () => $(OPEN[kind]);
     function goChap(i) { const wasEnd = v.ended; seekTo(CH[i][0]); if (wasEnd) play(); paint(); wake(); }
     function drawMenu() {
@@ -1791,7 +1821,7 @@
     function relang() {
       box.setAttribute('aria-label', L(T.player)); $('pStart').setAttribute('aria-label', L(T.start));
       seek.setAttribute('aria-label', L(T.seek)); vol.setAttribute('aria-label', L(T.vol)); $('pSpeed').setAttribute('aria-label', L(T.speed)); $('pSpeed').dataset.tip = L(T.speed); $('pQual').setAttribute('aria-label', L(T.qual)); $('pQual').dataset.tip = L(T.qual); $('pQual').textContent = q + 'p';
-      if (has('started') && srcLang !== lang) { const t = v.ended ? 0 : v.currentTime, go = wantPlay; load(t); v.playbackRate = rate; if (go) play(); }
+      if (has('started') && srcLang !== lang) { const t = v.ended ? 0 : v.currentTime, go = wantPlay; load(t); if (go) play(); }
       drawMenu(); buttons(); paint();
     }
     rerender.push(relang); relang();
