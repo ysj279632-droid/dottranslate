@@ -35,6 +35,7 @@
   .zh { font-family: var(--sans); }
   h1 .zh, h2 .zh, h3 .zh, .brand .zh { font-family: var(--serif-zh); }
   * { box-sizing: border-box; }
+  main { overflow-x: clip; } /* 首屏示範的滑鼠轉向後可能留在畫面外，不讓它撐寬頁面 */
   html { scroll-behavior: smooth; scroll-padding-top: 72px; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.7 var(--sans); }
   ::selection { background: rgba(40, 102, 107, .24); }
@@ -68,11 +69,11 @@
   .btn img { width: 20px; height: 20px; border-radius: 5px; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.film-link { background: #FAF9F6; border-color: var(--accent); color: var(--accent-dark); }
+  .btn.film-link:hover { background: var(--surface); }
   .btn.ghost { background: transparent; color: var(--accent-dark); }
   .btn.ghost:hover { background: var(--surface); }
-  .btn.film-link { border-color: transparent; padding-left: 14px; padding-right: 14px; color: var(--accent-dark); }
-  .btn.film-link:hover { background: var(--surface); }
-  .btn.film-link svg { width: 18px; height: 18px; fill: currentColor; }
+  .btn svg { width: 18px; height: 18px; fill: currentColor; }
   .btn.small { padding: 7px 16px; font-size: 14px; border-radius: 10px; }
   /* Chrome 商店審查中：按鈕保留，但不能點，旁邊標示狀態 */
   .btn.pending { cursor: default; opacity: .9; }
@@ -90,6 +91,14 @@
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
   .fine { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
 
+  /* 安裝按鈕：Chrome 和 Windows 兩顆一定一樣寬。中文版三顆同一行；排不下時看影片放第二行並左右切齊；再窄就一顆一行、全部等寬 */
+  .cta-row { display: grid; grid-template-columns: 1fr 1fr; width: fit-content; }
+  .cta-row .btn { justify-content: center; white-space: nowrap; }
+  .hero .film-link { grid-column: 1 / -1; }
+  @media (min-width: 901px) { .hero .cta-row { gap: 8px; } .hero .cta-row .btn { padding-left: 14px; padding-right: 14px; gap: 8px; } }
+  @media (min-width: 1140px), (min-width: 641px) and (max-width: 900px) { html[data-lang="zh"] .hero .cta-row { grid-template-columns: 1fr 1fr auto; } html[data-lang="zh"] .hero .film-link { grid-column: auto; } }
+  @media (max-width: 640px) { .cta-row { grid-template-columns: 1fr; } }
+  @media (min-width: 901px) and (max-width: 1060px) { html[data-lang="en"] .hero .cta-row { grid-template-columns: 1fr; } }
   .play { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
     padding: 26px 32px 40px; box-shadow: var(--shadow); }
   .play-label { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
@@ -283,7 +292,7 @@
   /* 結尾 */
   .end { padding: 120px 0 96px; text-align: center; }
   .end h2 { font-size: clamp(34px, 4.4vw, 56px); margin-bottom: 32px; }
-  .end .cta-row { justify-content: center; }
+  .end .cta-row { margin-left: auto; margin-right: auto; }
   footer { border-top: 1px solid var(--line); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; padding-top: 28px; padding-bottom: 40px; font-size: 14px; color: var(--muted); }
   footer a { color: var(--muted); }
@@ -305,22 +314,34 @@
   .player button { font: inherit; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; }
   .player svg { display: block; fill: currentColor; }
 
-  /* 開始鍵就是產品的小圓點，位置在封面上選取文字的尾端 */
-  .p-start { --dot-x: 78.2%; --dot-y: 58.2%; position: absolute; inset: 0; width: 100%; }
-  .p-start i { position: absolute; left: var(--dot-x); top: var(--dot-y); width: clamp(60px, 8.4vw, 96px); aspect-ratio: 1; border-radius: 50%;
-    display: grid; place-items: center; background: var(--accent); color: #fff; transform: translate(-50%, -50%);
-    box-shadow: 0 0 0 clamp(6px, .9vw, 10px) rgba(40, 102, 107, .3), 0 14px 34px -8px rgba(31, 45, 51, .55);
-    transition: transform .22s cubic-bezier(.3, 1.6, .5, 1), background-color .15s, color .15s; }
-  .p-start i svg { width: 42%; margin-left: 7%; }
-  .p-start:hover i, .p-start:focus-visible i { transform: translate(-50%, -50%) scale(1.1); background: var(--bg); color: var(--accent); }
-  .p-start span { position: absolute; left: 24px; bottom: 20px; padding: 3px 12px; border-radius: 8px; background: var(--bg);
+  /* 封面：只有品牌名稱，播放鍵在正中間 */
+  .p-start { position: absolute; inset: 0; container-type: inline-size; background: #1F2D33; cursor: default; }
+  .p-start b { position: absolute; left: 0; right: 0; bottom: calc(50% + clamp(34px, 5.5cqw, 60px) + clamp(12px, 3.4cqw, 38px)); text-align: center; color: #FAF9F6; font: 400 clamp(27px, 6cqw, 66px)/1.2 var(--serif); letter-spacing: .01em; }
+  .p-start b .zh { font-family: var(--serif-zh); }
+  .p-start button::before { content: ""; position: absolute; inset: -10px -4px -14px; border-radius: 50%; } /* 感應範圍稍大，按鈕下沉時滑鼠不會落空 */
+  .p-start button { position: absolute; left: 50%; top: 50%; width: clamp(68px, 11cqw, 120px); aspect-ratio: 1; border-radius: 50%; border: clamp(4px, .55cqw, 6px) solid #FAF9F6;
+    display: grid; place-items: center; background: var(--accent); color: #FAF9F6; transform: translate(-50%, -50%);
+    --h: clamp(6px, .9cqw, 10px); box-shadow: 0 var(--h) 0 #BDB6A6, 0 calc(var(--h) + 8px) 22px rgba(0, 0, 0, .38); transition: transform .16s, box-shadow .16s, background-color .16s; }
+  .p-start button svg { width: 44%; margin-left: 7%; }
+  .p-start button:hover { transform: translate(-50%, -50%) scale(1.07); background: #2F757B; }
+  .p-start button:focus-visible { outline: 3px solid var(--secondary); outline-offset: 5px; }
+  /* 按下去：整顆往下沉到底，厚度收掉，顏色變深 */
+  .p-start button:active, .player.press .p-start button { transform: translate(-50%, calc(-50% + var(--h) - 1px)) scale(.97); background: var(--accent-dark); transition-duration: .07s;
+    box-shadow: 0 1px 0 #BDB6A6, 0 3px 8px rgba(0, 0, 0, .4), inset 0 4px 10px rgba(0, 0, 0, .28); }
+  .p-start small { position: absolute; left: 24px; bottom: 20px; padding: 3px 12px; border-radius: 8px; background: var(--bg);
     color: var(--ink); font: 600 14px/1.6 var(--sans); }
-  .player.started .p-start { display: none; }
+  .player.started .p-start { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .24s .14s, visibility 0s .38s; } /* 等按鈕彈回來再淡出 */
   /* 播完：重播，或直接安裝 */
-  .p-end { position: absolute; inset: 0; padding: 0 20px 60px; background: var(--bg); display: none; align-items: center; justify-content: center; flex-wrap: wrap; align-content: center; gap: 14px; cursor: default; }
-  .player.ended .p-end { display: flex; }
-  .p-end .btn { font: 600 16px var(--sans); }
-  .player .p-end button.btn { padding: 13px 24px; border: 1px solid #CFCAC0; }
+  .p-end { position: absolute; inset: 0; padding: 0 20px 60px; background: #1F2D33; display: none; align-items: center; justify-content: center; flex-wrap: wrap; align-content: center; gap: 14px; cursor: default; }
+  .player.ended .p-end { display: flex; animation: p-end-in .35s ease-out; }
+  @keyframes p-end-in { from { opacity: 0; } }
+  .p-end b { flex: 0 0 100%; margin-bottom: 18px; text-align: center; color: #FAF9F6; font: 400 clamp(20px, 4.6vw, 60px)/1.2 var(--serif); letter-spacing: .01em; }
+  .p-end b .zh { font-family: var(--serif-zh); }
+  .player .p-end .btn { border: 2px solid #FAF9F6; color: #FAF9F6; } .p-end .btn.ghost:hover { background: rgba(250, 249, 246, .14); } .p-end .btn.primary:hover { background: #2F757B; }
+  .p-end .btn:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
+  .p-end .btn { font: 600 16px var(--sans); justify-content: center; }
+  .p-end a.btn { min-width: 204px; } html[data-lang="en"] .p-end a.btn { min-width: 238px; }
+  .player .p-end button.btn { padding: 13px 24px; background: transparent; } .player .p-end button.btn:hover { background: rgba(250, 249, 246, .14); }
   .p-end button svg { width: 20px; height: 20px; }
   .p-error { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); margin: 0; padding: 10px 18px;
     border-radius: 12px; background: var(--card); color: var(--ink); font-size: 15px; box-shadow: 0 14px 34px -12px rgba(31, 45, 51, .5); }
@@ -328,16 +349,13 @@
 
   /* 播放、暫停、快轉、音量的瞬間提示 */
   .p-flash { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px; border-radius: 50%; display: grid; place-items: center; gap: 0;
-    background: var(--accent); color: #fff; font: 600 14px/1.1 var(--sans); opacity: 0; pointer-events: none; }
+    background: var(--chip); color: var(--ink); box-shadow: var(--chip-shadow); font: 600 14px/1.1 var(--sans); opacity: 0; pointer-events: none; }
   .p-flash svg { width: 30px; height: 30px; }
   .p-flash.text { align-content: center; }
   .p-flash.text svg { width: 22px; height: 22px; }
   .p-flash.left { left: 16%; } .p-flash.right { left: 84%; }
   .p-flash.go { animation: p-flash .6s ease-out; }
-  @keyframes p-flash { 0% { opacity: .95; transform: scale(.72); } 45% { opacity: .9; } 100% { opacity: 0; transform: scale(1.22); } }
-  .p-fast { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); padding: 3px 14px; border-radius: 999px; background: var(--accent); color: #fff;
-    font: 600 14px/1.7 var(--sans); opacity: 0; pointer-events: none; transition: opacity .15s; }
-  .player.fast .p-fast { opacity: 1; }
+  @keyframes p-flash { 0% { opacity: 1; transform: scale(.72); } 55% { opacity: 1; } 100% { opacity: 0; transform: scale(1.22); } }
 
   /* 緩衝：三顆點輪流跳，跟影片開場的「正在輸入」一樣 */
   .p-wait { position: absolute; left: 50%; top: 50%; display: flex; gap: 9px; padding: 15px 18px; border-radius: 999px; background: var(--bg);
@@ -348,14 +366,12 @@
   .p-wait b:nth-child(2) { animation-delay: .15s !important; } .p-wait b:nth-child(3) { animation-delay: .3s !important; }
   @keyframes p-dot { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-7px); opacity: 1; } }
 
-  /* 控制項：沒有整條底板，每個按鍵各自一塊半透明玻璃；進度條沒有底，只有線本身 */
-  .player { --glass: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 52%), rgba(250, 249, 246, .5); }
+  /* 控制項：沒有整條底板，每個按鍵各自一塊 70% 的米白底，跳出來的提示也一樣；進度條沒有底，只有線本身 */
+  .player { --chip: rgba(250, 249, 246, .7); --chip-shadow: 0 1px 6px rgba(31, 45, 51, .14); }
   .p-seek, .p-btn, .p-vol, .p-info { pointer-events: auto; }
-  .p-btn, .p-vol, .p-info, .p-menu { backdrop-filter: blur(9px) saturate(1.8); -webkit-backdrop-filter: blur(9px) saturate(1.8);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 -1px 1px rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .26), 0 0 0 .5px rgba(31, 45, 51, .16), 0 5px 16px rgba(31, 45, 51, .2); }
-  .p-vol, .p-info { background: var(--glass); }
-  .player button.p-btn { background: var(--glass); }
-  .p-vol .p-btn, .player .p-vol button.p-btn { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  .p-btn, .p-vol, .p-info { box-shadow: var(--chip-shadow); }
+  .p-vol, .player button.p-btn, .player button.p-info { background: var(--chip); }
+  .p-vol .p-btn, .player .p-vol button.p-btn { background: none; box-shadow: none; }
   .p-bar { position: absolute; left: 14px; right: 14px; bottom: 14px; color: var(--ink); pointer-events: none;
     cursor: default; transition: opacity .2s, transform .2s; }
   .player:not(.started) .p-bar { display: none; }
@@ -369,10 +385,23 @@
   .player.dark .p-seg { background: rgba(250, 249, 246, .3); } .player.dark .p-seg u { background: rgba(250, 249, 246, .3); } .player.dark .p-seg i { background: #FAF9F6; }
   .p-seek:hover .p-seg, .player.scrub .p-seg { transform: scaleY(1.5); }
   .p-seek .p-seg.on { transform: scaleY(2.4); }
-  .p-knob { position: absolute; left: 0; top: 10px; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--accent); border: 2px solid #FAF9F6;
-    box-shadow: 0 1px 5px rgba(31, 45, 51, .4); transition: scale .15s, background-color .12s, box-shadow .15s; scale: .8; pointer-events: none; }
+  @property --kw { syntax: "<length>"; inherits: true; initial-value: 16px; } /* 圓點的寬度 */
+  @property --ke { syntax: "<length>"; inherits: true; initial-value: 0px; } /* 離兩端至少多遠，變成膠囊時才不會超出進度條 */
+  .p-knob { --kw: 16px; --ke: 0px; position: absolute; left: clamp(var(--ke), var(--p, 0%), 100% - var(--ke)); top: 10px; width: var(--kw); height: 16px; translate: -50% -50%; border-radius: 999px; background: var(--accent); border: 2px solid #FAF9F6;
+    display: grid; place-items: center; overflow: hidden; color: #fff; box-shadow: 0 1px 5px rgba(31, 45, 51, .4); scale: .8; pointer-events: none;
+    transition: --kw .28s cubic-bezier(.3, 1.3, .5, 1), --ke .28s, height .28s cubic-bezier(.3, 1.3, .5, 1), scale .15s, background-color .12s, box-shadow .15s; }
   .p-seek:hover .p-knob { scale: 1; box-shadow: 0 0 0 5px var(--accent-a); }
   .player.scrub .p-knob { scale: 1.25; background: var(--bg); border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent-a); }
+  /* 兩倍速：圓點拉長成膠囊，按鍵先收起來，箭頭由左到右依次亮起 */
+  .player.fast .p-knob { --kw: 78px; --ke: 36px; height: 34px; scale: 1; box-shadow: 0 2px 10px rgba(31, 45, 51, .35); }
+  .p-fast { display: flex; align-items: center; gap: 6px; font: 600 14px/1 var(--sans); white-space: nowrap; opacity: 0; transition: opacity .1s; }
+  .player.fast .p-fast { opacity: 1; transition: opacity .18s .12s; }
+  .p-fast i { display: flex; } .p-fast svg { width: 11px; height: 14px; margin-right: -1px; opacity: .4; }
+  .player.fast .p-fast svg { animation: p-fast .75s linear infinite; } .p-fast svg:nth-child(2) { animation-delay: .18s !important; }
+  @keyframes p-fast { 0%, 75%, 100% { opacity: .4; transform: none; } 28% { opacity: 1; transform: translateX(1px); } }
+  .p-row { transition: opacity .2s; } .player.fast .p-row, .player.idle .p-row { opacity: 0; } .player.fast .p-row * { pointer-events: none; }
+  .player.fast .p-tip { opacity: 0 !important; }
+  @media (prefers-reduced-motion: reduce) { .p-knob { transition: none; } .player.fast .p-fast svg { animation: none; opacity: 1; } }
   .p-tip { position: absolute; bottom: 30px; left: 0; width: 176px; margin-left: -88px; padding: 4px 4px 6px; border-radius: 12px; background: var(--card); text-align: center;
     box-shadow: 0 14px 34px -10px rgba(31, 45, 51, .5), 0 0 0 1px rgba(31, 45, 51, .1); font: 600 13px/1.4 var(--sans); opacity: 0; pointer-events: none; transition: opacity .12s; }
   .p-tip div { height: 94.5px; margin-bottom: 5px; border-radius: 9px; background: #1F2D33 0 0 / 1000% 700%; }
@@ -381,7 +410,7 @@
 
   .p-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   .p-btn { position: relative; flex: none; width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; transition: background-color .12s; }
-  .player button.p-btn:hover, .player button.p-btn[aria-expanded="true"] { background: rgba(250, 249, 246, .86); color: var(--accent-dark); }
+  .player button.p-btn:hover, .player button.p-btn[aria-expanded="true"], .player button.p-info:hover, .player button.p-info[aria-expanded="true"] { background: rgba(250, 249, 246, .92); color: var(--accent-dark); }
   .p-btn svg { width: 24px; height: 24px; }
   .p-btn[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 36px); left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 8px;
     background: var(--ink); color: #F4F2EE; font: 13px/1.6 var(--sans); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
@@ -395,23 +424,36 @@
   .p-vslide::before, .p-vslide i { content: ""; position: absolute; left: 8px; top: 18px; width: 60px; height: 4px; border-radius: 2px; background: rgba(31, 45, 51, .22); }
   .p-vslide i { background: var(--accent); transform: scaleX(var(--v)); transform-origin: 0 0; }
   .p-vslide b { position: absolute; left: calc(8px + 60px * var(--v)); top: 20px; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: var(--accent); }
-  .p-info { display: flex; align-items: center; gap: 10px; min-width: 0; height: 42px; margin-right: auto; padding: 0 18px; border-radius: 999px; }
-  .p-time { font: 14px/1 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
-  .p-time b { font-weight: 600; color: var(--ink); }
-  .p-chap { min-width: 0; font: 14px/1.4 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .p-menu { position: absolute; right: var(--r, 0); bottom: calc(100% + 8px); pointer-events: auto; min-width: 132px; padding: 6px; border-radius: 14px; background: linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 40%), rgba(250, 249, 246, .72); }
+  .player button.p-info { display: flex; align-items: center; gap: 10px; min-width: 0; height: 42px; margin-right: auto; padding: 0 13px 0 18px; border-radius: 999px; color: var(--ink); transition: background-color .12s; }
+  .p-info svg { flex: none; width: 18px; height: 18px; margin-left: -6px; transition: transform .15s; } .p-info[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .p-time { font: 14px/1 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .p-time b { font-weight: 600; }
+  .p-chap { min-width: 0; font: 14px/1.4 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-menu { position: absolute; right: var(--r, 0); bottom: calc(100% + 8px); pointer-events: auto; min-width: 132px; padding: 6px; border-radius: 14px; background: #FAF9F6; box-shadow: 0 10px 30px rgba(31, 45, 51, .24); }
   .p-menu[hidden] { display: none; }
   .p-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 14px 7px 10px !important; border-radius: 9px; font: 14px/1.5 var(--sans) !important; text-align: left; }
   .p-menu button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
   .p-menu button[aria-checked="true"] { font-weight: 600 !important; } .p-menu button[aria-checked="true"]::before { background: var(--accent); }
   .p-menu button:hover, .p-menu button:focus-visible { background: rgba(40, 102, 107, .1) !important; }
+  .p-menu[data-kind="chap"] { right: auto; left: var(--l, 0); } .p-menu time { min-width: 30px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
   .p-hold { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   .p-hold[hidden] { display: none; }
   .player:fullscreen .p-bar { left: 24px; right: 24px; bottom: 24px; }
+  /* 封面上的全螢幕鍵：和播放時的那顆在同一個位置 */
+  .player button#pFull0 { position: absolute; right: 14px; bottom: 14px; } #pFull0::after { bottom: calc(100% + 8px); }
+  .player.started #pFull0 { display: none; } .player:fullscreen #pFull0 { right: 24px !important; bottom: 24px !important; }
+  @media (max-width: 900px) { .player button#pFull0 { right: 8px; bottom: 8px; } }
   @media (hover: none) { .p-vslide { display: none; } .p-btn::after { display: none; } }
-  @media (max-width: 900px) { .film { padding: 0 0 8px; } .player { border-radius: 14px; } .p-bar { left: 8px; right: 8px; bottom: 8px; } .p-row { gap: 6px; margin-top: 6px; } .p-start span { left: 14px; bottom: 12px; } }
-  @media (max-width: 560px) { .p-chap { display: none; } .p-btn { width: 36px; height: 36px; } .p-btn svg { width: 21px; height: 21px; } .p-info { height: 36px; padding: 0 13px; } .p-time { font-size: 13px; } .p-seek { height: 18px; } .p-seg { top: 7px; } .p-knob { top: 9px; } .p-tip { width: 128px; margin-left: -64px; } .p-tip div { height: 67.5px; } }
-  @media (max-width: 560px) { .p-menu:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); width: 246px; padding: 5px; right: 0; } .p-menu[data-kind="qual"]:not([hidden]) { grid-template-columns: 1fr 1fr; } .p-speed { width: auto; min-width: 42px; padding: 0 9px !important; font-size: 13px !important; } .p-row { gap: 5px; } .p-menu button { gap: 6px; padding: 7px 6px !important; } .p-end { gap: 10px; padding: 0 12px 62px; } .p-end .btn, .player .p-end button.btn { padding: 9px 14px; font-size: 14px; } .p-end .btn img { width: 18px; height: 18px; } }
+  @media (max-width: 900px) { .film { padding: 0 0 8px; } .player { border-radius: 14px; } .p-bar { left: 8px; right: 8px; bottom: 8px; } .p-row { gap: 6px; margin-top: 6px; } .p-start small { left: 14px; bottom: 12px; }
+    .p-menu[data-kind="chap"]:not([hidden]) { display: grid; grid-template-columns: auto auto; } }
+  @media (max-width: 560px) { .p-chap { display: none; } .p-btn { width: 36px; height: 36px; } .p-btn svg { width: 21px; height: 21px; } .player button.p-info { height: 36px; padding: 0 8px 0 13px; } .p-time { font-size: 13px; } .p-seek { height: 18px; } .p-seg { top: 7px; } .p-knob { top: 9px; } .p-tip { width: 128px; margin-left: -64px; } .p-tip div { height: 67.5px; } }
+  @media (max-width: 560px) { .p-menu:not([hidden]) { display: grid; grid-template-columns: repeat(3, 1fr); width: 246px; padding: 5px; right: 0; } .p-menu[data-kind="qual"]:not([hidden]) { grid-template-columns: 1fr 1fr; } .p-speed { width: auto; min-width: 36px; padding: 0 7px !important; font-size: 13px !important; } .p-row { gap: 5px; } .p-menu button { gap: 6px; padding: 7px 6px !important; }
+    .p-menu[data-kind="chap"]:not([hidden]) { left: 0; bottom: 42px; width: auto; max-width: 100%; grid-template-columns: auto auto; } .p-menu[data-kind="chap"] button { gap: 4px; padding: 4px 5px 4px 3px !important; font-size: 13px !important; white-space: nowrap; } .p-end { gap: 10px; padding: 0 12px 62px; }
+    /* 手機上播放器很矮：重播用控制列那顆，這裡只留品牌名和兩顆安裝按鈕 */
+    .player .p-end #pAgain { display: none; } .p-end { gap: 6px 8px; padding: 0 8px 66px; } .p-end b { margin-bottom: 2px; } .player .p-end .btn { font-size: 13px; line-height: 18px; padding: 5px 8px; gap: 6px; border-width: 1.5px; border-radius: 10px; } .p-end .btn img, .p-end .btn svg { width: 16px; height: 16px; } .p-end a.btn { min-width: 144px; } html[data-lang="en"] .p-end a.btn { min-width: 172px; } }
+  @media (max-width: 370px) { .p-info svg { display: none; } .player button.p-info { padding: 0 11px; } }
+  @media (max-width: 350px) { .p-end { gap: 4px; } .p-end b { font-size: 16px; margin: 0; } .player .p-end .btn { padding-top: 3px; padding-bottom: 3px; } .p-time { font-size: 0; } .p-time b { font-size: 13px; }
+    .top .wrap { gap: 10px; } .top .brand { font-size: 16px; } .brand img { width: 28px; height: 28px; } }
 
   /* ---------- 小螢幕 ---------- */
   @media (max-width: 900px) {
@@ -446,7 +488,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#"><img src="assets/icon128.png" alt=""><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></a>
+    <a class="brand" href="./"><img src="assets/icon128.png" alt=""><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></a>
     <nav>
       <a href="#page"><span class="zh">整頁翻譯</span><span class="en">Whole pages</span></a>
       <a href="#quick"><span class="zh">快速翻譯</span><span class="en">Quick translate</span></a>
@@ -474,10 +516,10 @@
         </p>
         <div class="cta-row">
           <a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a>
-          <a class="btn ghost" data-link="windows" href="#"><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
+          <a class="btn primary" data-link="windows" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
           <a class="btn film-link" href="#film" data-film><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12.2-7.4a.8.8 0 0 0 0-1.4L8.2 3.9a.8.8 0 0 0-1.2.7z"/></svg><span class="zh">看影片</span><span class="en">Watch the video</span></a>
         </div>
-        <p class="fine"><span class="zh">免費，不需帳號、不需金鑰。已在 Chrome 線上應用程式商店上架。</span><span class="en">Free. No account, no key. Now available on the Chrome Web Store.</span></p>
+        <p class="fine"><span class="zh">看網頁用 Chrome 版，免費，不需帳號和金鑰。其他程式裡也想翻譯，用 Windows 版，需要自己的 Claude 或 Google 金鑰。</span><span class="en">Chrome is for web pages: free, no account, no key. The Windows app works in other programs too, with your own Claude or Google key.</span></p>
       </div>
 
       <div class="play" id="play">
@@ -501,19 +543,19 @@
       <div class="player" id="player" tabindex="-1" role="group">
         <video id="filmVideo" preload="none" playsinline disableremoteplayback></video>
         <canvas class="p-hold" id="pHold" aria-hidden="true" hidden></canvas>
-        <button type="button" class="p-start" id="pStart"><i><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4a1 1 0 0 0 1.5.86l13.6-8.2a1 1 0 0 0 0-1.72L7.5 2.94A1 1 0 0 0 6 3.8z"/></svg></i><span>1:07</span></button>
+        <div class="p-start"><b><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></b><button type="button" id="pStart"><svg viewBox="0 0 24 24"><path d="M6 3.8v16.4a1 1 0 0 0 1.5.86l13.6-8.2a1 1 0 0 0 0-1.72L7.5 2.94A1 1 0 0 0 6 3.8z"/></svg></button><small>1:07</small></div>
+        <button type="button" class="p-btn last" id="pFull0"></button>
         <div class="p-wait" aria-hidden="true"><b></b><b></b><b></b></div>
         <div class="p-flash" id="pFlash" aria-hidden="true"></div>
-        <div class="p-fast" aria-hidden="true">2×</div>
-        <div class="p-end"><button type="button" class="btn ghost" id="pAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.8L6.8 6.5 12 11.2V7.6a5.9 5.9 0 1 1-5.9 5.9H3.5A8.5 8.5 0 1 0 12 5z"/></svg><span class="zh">重播</span><span class="en">Replay</span></button><a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a></div>
+        <div class="p-end"><b><span class="zh">譯點 DotTranslate</span><span class="en">DotTranslate</span></b><button type="button" class="btn ghost" id="pAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.8L6.8 6.5 12 11.2V7.6a5.9 5.9 0 1 1-5.9 5.9H3.5A8.5 8.5 0 1 0 12 5z"/></svg><span class="zh">重播</span><span class="en">Replay</span></button><a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a><a class="btn primary" data-link="windows" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a></div>
         <p class="p-error" id="pError" role="alert" hidden><span class="zh">影片載入失敗，請檢查網路後再按一次播放。</span><span class="en">The video didn't load. Check your connection, then press play again.</span></p>
         <div class="p-bar" id="pBar">
-          <div class="p-seek" id="pSeek" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="67"><div class="p-track"><div class="p-knob"></div><div class="p-tip" aria-hidden="true"><div></div><b></b><span></span></div></div></div>
+          <div class="p-seek" id="pSeek" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="67"><div class="p-track"><div class="p-knob"><div class="p-fast" aria-hidden="true"><span class="zh">2 倍</span><span class="en">2×</span><i><svg viewBox="0 0 11 14"><path d="M1 1.600v10.800a.8.8 0 0 0 1.250.65l7.500-5.400a.8.8 0 0 0 0-1.300L2.250.95A.8.8 0 0 0 1 1.600z"/></svg><svg viewBox="0 0 11 14"><path d="M1 1.600v10.800a.8.8 0 0 0 1.250.65l7.500-5.400a.8.8 0 0 0 0-1.300L2.250.95A.8.8 0 0 0 1 1.600z"/></svg></i></div></div><div class="p-tip" aria-hidden="true"><div></div><b></b><span></span></div></div></div>
           <div class="p-row">
             <button type="button" class="p-btn first" id="pPlay"></button>
             <div class="p-vol"><button type="button" class="p-btn" id="pMute"></button><div class="p-vslide" id="pVol" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div></div>
-            <div class="p-info"><div class="p-time"><b id="pNow">0:00</b> / <span id="pDur">1:07</span></div>
-            <div class="p-chap" id="pChap"></div></div>
+            <button type="button" class="p-info" id="pInfo" aria-haspopup="menu" aria-expanded="false"><span class="p-time"><b id="pNow">0:00</b> / <span id="pDur">1:07</span></span>
+            <span class="p-chap" id="pChap"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.600 18.400 15 17 16.400l-5-5-5 5L5.600 15z"/></svg></button>
             <button type="button" class="p-btn p-speed" id="pQual" aria-haspopup="menu" aria-expanded="false">1080p</button>
             <button type="button" class="p-btn p-speed" id="pSpeed" aria-haspopup="menu" aria-expanded="false">1×</button>
             <button type="button" class="p-btn last" id="pFull"></button>
@@ -719,7 +761,7 @@
       <h2><span class="zh">裝一次，每個網頁都讀得懂。</span><span class="en">Install once. Read any page.</span></h2>
       <div class="cta-row">
         <a class="btn primary" data-link="chrome" href="#"><img src="assets/icon128.png" alt=""><span class="zh">加到 Chrome</span><span class="en">Add to Chrome</span></a>
-        <a class="btn ghost" data-link="windows" href="#"><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
+        <a class="btn primary" data-link="windows" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg><span class="zh">下載 Windows 版</span><span class="en">Get the Windows app</span></a>
       </div>
     </div>
   </section>
@@ -775,6 +817,12 @@
   let saved = null;
   try { saved = localStorage.getItem('dt-lang'); } catch (e) {}
   setLang(saved || (/^zh/i.test(navigator.language) ? 'zh' : 'en'), false);
+
+  // 左上角的產品名稱：回到最上面並重新整理（按住 Ctrl 等開新分頁時照常）
+  document.querySelector('.brand').addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); history.replaceState(null, '', location.pathname + location.search); location.reload();
+  });
 
   // ===== 字典資料（示範用） =====
   const DICT = {
@@ -1429,7 +1477,7 @@
       play: { zh: '播放 (k)', en: 'Play (k)' }, pause: { zh: '暫停 (k)', en: 'Pause (k)' }, replay: { zh: '重播 (k)', en: 'Replay (k)' },
       mute: { zh: '靜音 (m)', en: 'Mute (m)' }, unmute: { zh: '取消靜音 (m)', en: 'Unmute (m)' }, vol: { zh: '音量', en: 'Volume' }, seek: { zh: '播放進度', en: 'Seek' },
       qual: { zh: '畫質', en: 'Quality' }, auto: { zh: '自動', en: 'Auto' },
-      speed: { zh: '播放速度', en: 'Playback speed' }, normal: { zh: '正常', en: 'Normal' }, full: { zh: '全螢幕 (f)', en: 'Full screen (f)' }, exit: { zh: '結束全螢幕 (f)', en: 'Exit full screen (f)' },
+      chap: { zh: '章節', en: 'Chapters' }, speed: { zh: '播放速度', en: 'Playback speed' }, normal: { zh: '正常', en: 'Normal' }, full: { zh: '全螢幕 (f)', en: 'Full screen (f)' }, exit: { zh: '結束全螢幕 (f)', en: 'Exit full screen (f)' },
     };
     const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     const I = {
@@ -1472,13 +1520,17 @@
       const t = scrub ?? v.currentTime, n = chapAt(t); let buf = 0;
       for (let k = 0; k < v.buffered.length; k++) if (v.buffered.start(k) <= t + .5) buf = Math.max(buf, v.buffered.end(k));
       for (const g of segs) { g.i.style.transform = `scaleX(${clamp((t - g.a) / (g.b - g.a), 0, 1)})`; g.u.style.transform = `scaleX(${clamp((buf - g.a) / (g.b - g.a), 0, 1)})`; }
-      knob.style.left = clamp(t / total(), 0, 1) * 100 + '%';
+      knob.style.setProperty('--p', clamp(t / total(), 0, 1) * 100 + '%');
       if ($('pNow').textContent !== fmt(t)) { $('pNow').textContent = fmt(t); seek.setAttribute('aria-valuenow', Math.floor(t)); seek.setAttribute('aria-valuetext', `${fmt(t)}, ${chapName(n)}`); }
-      if ($('pChap').textContent !== chapName(n)) $('pChap').textContent = chapName(n);
+      if ($('pChap').textContent !== chapName(n)) {
+        $('pChap').textContent = chapName(n); $('pInfo').setAttribute('aria-label', `${L(T.chap)}: ${chapName(n)}`);
+        if (menu.dataset.kind === 'chap') [...menu.children].forEach((b, k) => b.setAttribute('aria-checked', String(k === n)));
+      }
     }
     // 進度條沒有底，所以看它後面的畫面是深是淺來換色
     const eye = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); eye.canvas.width = 16; eye.canvas.height = 2; let eyeAt = 0;
     function tone() {
+      if (has('ended')) { cls('dark', true); return; } // 結束畫面固定是深色底
       if (v.readyState < 2) return;
       try {
         eye.drawImage(v, 0, v.videoHeight * .85, v.videoWidth, v.videoHeight * .06, 0, 0, 16, 2); const d = eye.getImageData(0, 0, 16, 2).data; let y = 0;
@@ -1493,7 +1545,7 @@
       const playing = scrub !== null ? resume : wantPlay;
       if (v.ended && scrub === null) setBtn('pPlay', 'replay', 'replay'); else setBtn('pPlay', playing ? 'pause' : 'play', playing ? 'pause' : 'play');
       const m = v.muted || v.volume === 0; setBtn('pMute', m ? 'off' : v.volume < .5 ? 'low' : 'high', m ? 'unmute' : 'mute');
-      const fs = document.fullscreenElement === box; setBtn('pFull', fs ? 'exit' : 'full', fs ? 'exit' : 'full');
+      const fs = document.fullscreenElement === box; ['pFull', 'pFull0'].forEach((id) => setBtn(id, fs ? 'exit' : 'full', fs ? 'exit' : 'full'));
       vol.style.setProperty('--v', m ? 0 : v.volume); vol.setAttribute('aria-valuenow', Math.round((m ? 0 : v.volume) * 100));
     }
     function flash(html, side = '', text = false) { flashEl.className = `p-flash ${side}${text ? ' text' : ''}`; flashEl.innerHTML = html; void flashEl.offsetWidth; flashEl.classList.add('go'); }
@@ -1501,12 +1553,13 @@
     // ----- 控制列自動隱藏 -----
     function wake() {
       cls('idle', false); clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => { if (!v.paused && scrub === null && !overBar && menu.hidden) cls('idle', true); }, 2600);
+      const fast = has('fast'); // 兩倍速時，不管滑鼠在哪，過一會兒整條都收起來
+      idleTimer = setTimeout(() => { if (!v.paused && scrub === null && (fast || !overBar) && menu.hidden) cls('idle', true); }, fast ? 2000 : 2600);
     }
-    box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wake(); });
-    box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !v.paused && scrub === null && menu.hidden) cls('idle', true); });
+    box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !has('fast')) wake(); });
+    box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !has('fast') && !v.paused && scrub === null && menu.hidden) cls('idle', true); });
     bar.addEventListener('pointerenter', (e) => { overBar = e.pointerType === 'mouse'; });
-    bar.addEventListener('pointerleave', () => { overBar = false; wake(); });
+    bar.addEventListener('pointerleave', () => { overBar = false; if (!has('fast')) wake(); });
     bar.addEventListener('focusin', wake);
 
     // ----- 播放 -----
@@ -1530,7 +1583,7 @@
     function toggle(show = true) { if (wantPlay && !v.ended) { pause(); if (show) flash(I.pause); } else { play(); if (show) flash(I.play); } }
     let pending = null;
     function seekTo(t) { pending = clamp(t, 0, total() - .01); if (!v.seeking) { v.currentTime = pending; pending = null; } }
-    v.addEventListener('seeked', () => { if (pending !== null) { v.currentTime = pending; pending = null; } paint(); tone(); });
+    v.addEventListener('seeked', () => { if (pending !== null) { v.currentTime = pending; pending = null; } paint(); tone(); setTimeout(tone, 80); setTimeout(tone, 300); }); // 剛跳完時讀到的可能還是上一格，稍後再看一次
     let hop = 0, hopTimer = 0;
     function skip(d) {
       hop = Math.sign(hop) === Math.sign(d) ? hop + d : d; clearTimeout(hopTimer); hopTimer = setTimeout(() => { hop = 0; }, 700);
@@ -1541,8 +1594,11 @@
     function mute(show) { if (v.muted || !v.volume) { v.muted = false; if (!v.volume) v.volume = .5; } else v.muted = true; if (show) flash(v.muted ? I.off : I.high); wake(); }
     function full() {
       if (document.fullscreenElement) document.exitFullscreen();
-      else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
-      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iPhone 只能讓影片本身全螢幕
+      else if (box.requestFullscreen) return box.requestFullscreen().catch(() => {});
+      else if (v.webkitEnterFullscreen) { // iPhone 只能讓影片本身全螢幕，而且要先載入影片
+        const go = () => { try { v.webkitEnterFullscreen(); } catch { /* 系統不允許就留在頁面裡播 */ } };
+        if (v.readyState) go(); else { v.addEventListener('loadedmetadata', go, { once: true }); play(); }
+      }
     }
 
     v.addEventListener('play', () => { if (!raf) raf = requestAnimationFrame(loop); wake(); });
@@ -1551,23 +1607,38 @@
     v.addEventListener('waiting', () => cls('waiting', true));
     v.addEventListener('pause', () => { if (scrub === null && !v.ended && v.readyState > 2) wantPlay = false; buttons(); cls('idle', false); }); // 也處理耳機按鍵等外部暫停
     v.addEventListener('playing', () => { if (scrub === null) wantPlay = true; buttons(); });
-    v.addEventListener('ended', () => { wantPlay = false; cls('waiting', false); cls('ended', true); cls('dark', false); buttons(); paint(); cls('idle', false); });
+    v.addEventListener('ended', () => { wantPlay = false; cls('waiting', false); cls('ended', true); cls('dark', true); buttons(); paint(); cls('idle', false); });
     ['playing', 'seeking', 'emptied'].forEach((n) => v.addEventListener(n, () => cls('ended', false)));
+    v.addEventListener('loadeddata', tone);
     v.addEventListener('volumechange', buttons);
     v.addEventListener('progress', paint);
     v.addEventListener('timeupdate', paint);
     v.addEventListener('error', () => { if (!v.getAttribute('src')) return; $('pError').hidden = false; wantPlay = false; srcLang = ''; hold.hidden = true; ['started', 'waiting', 'idle'].forEach((c) => cls(c, false)); buttons(); });
     document.addEventListener('fullscreenchange', () => { buttons(); wake(); });
-    $('pStart').addEventListener('click', () => { play(); box.focus({ preventScroll: true }); });
+    // 先讓按鈕沉到底再載入影片，否則載入時畫面頓一下，就看不到按下去的動作
+    function pressStart() {
+      if (has('press')) return; cls('press', true);
+      setTimeout(() => { play(); requestAnimationFrame(() => setTimeout(() => cls('press', false), 70)); }, 100);
+    }
+    $('pStart').addEventListener('click', () => { pressStart(); box.focus({ preventScroll: true }); });
+    // 封面空白處：點一下沒有反應，點兩下全螢幕
+    $('pStart').parentNode.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) { full(); box.focus({ preventScroll: true }); } });
 
     // ----- 點畫面：滑鼠點一下播放或暫停、點兩下全螢幕；觸控點一下叫出控制列、點兩下快轉；按住兩倍速 -----
-    let holdTimer = 0, held = false, rate = 1, lastTap = 0, lastSide = 0;
+    let holdTimer = 0, held = false, holdBy = '', rate = 1, lastTap = 0, lastSide = 0;
     v.addEventListener('pointerdown', (e) => {
       touch = e.pointerType !== 'mouse'; held = false; if (e.button || !has('started')) return;
-      clearTimeout(holdTimer); holdTimer = setTimeout(() => { if (v.paused) return; held = true; v.playbackRate = 2; cls('fast', true); }, 500);
+      hold2x('pointer', () => { held = true; });
     });
-    const release = () => { clearTimeout(holdTimer); if (has('fast')) { cls('fast', false); v.playbackRate = rate; } };
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => v.addEventListener(n, release));
+    // 按住（滑鼠、手指或空白鍵）半秒後變兩倍速（暫停時會直接開始播），放開就恢復原本的速度
+    function hold2x(by, then) { if (holdBy) return; holdBy = by; holdTimer = setTimeout(() => { if (then) then(); if (v.paused) play(); v.playbackRate = 2; openMenu(false); cls('fast', true); wake(); }, 500); }
+    function release(by) { if (holdBy !== by) return false; holdBy = ''; clearTimeout(holdTimer); const was = has('fast'); if (was) { cls('fast', false); v.playbackRate = rate; if (!has('idle')) wake(); } return was; }
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => v.addEventListener(n, () => release('pointer')));
+    // 空白鍵：放開時才決定，短按是播放或暫停，按住過就只恢復速度
+    let space = false;
+    box.addEventListener('keyup', (e) => { if (e.key !== ' ' || !space) return; space = false; e.preventDefault(); if (!release('space')) toggle(); });
+    const dropSpace = () => { space = false; release('space'); };
+    box.addEventListener('focusout', dropSpace); window.addEventListener('blur', dropSpace);
     v.addEventListener('contextmenu', (e) => { if (touch) e.preventDefault(); });
     v.addEventListener('click', (e) => {
       if (held) { held = false; return; }
@@ -1601,33 +1672,38 @@
     vol.addEventListener('pointermove', (e) => { if (vol.classList.contains('drag')) volAt(e); });
     ['pointerup', 'pointercancel'].forEach((n) => vol.addEventListener(n, () => vol.classList.remove('drag')));
 
-    // ----- 速度與畫質選單 -----
+    // ----- 章節、速度與畫質選單 -----
     const RATES = [.5, .75, 1, 1.25, 1.5, 2];
     function setRate(r, show) { rate = r; v.playbackRate = r; v.defaultPlaybackRate = r; $('pSpeed').textContent = r + '×'; drawMenu(); if (show) flash(`<span>${r}×</span>`, '', true); wake(); }
-    let kind = 'speed'; const opener = () => $(kind === 'speed' ? 'pSpeed' : 'pQual');
+    const OPEN = { chap: 'pInfo', speed: 'pSpeed', qual: 'pQual' }; let kind = 'speed'; const opener = () => $(OPEN[kind]);
+    function goChap(i) { const wasEnd = v.ended; seekTo(CH[i][0]); if (wasEnd) play(); paint(); wake(); }
     function drawMenu() {
       const row = (val, on, text) => `<button type="button" role="menuitemradio" aria-checked="${on}" data-val="${val}">${text}</button>`;
       menu.dataset.kind = kind; menu.setAttribute('aria-label', L(T[kind]));
-      menu.innerHTML = kind === 'speed' ? RATES.map((r) => row(r, r === rate, r === 1 ? L(T.normal) : r + '×')).join('')
+      menu.innerHTML = kind === 'chap' ? CH.map((c, i) => row(i, i === chapAt(v.currentTime), `<time>${fmt(c[0])}</time><span>${chapName(i)}</span>`)).join('') : kind === 'speed' ? RATES.map((r) => row(r, r === rate, r === 1 ? L(T.normal) : r + '×')).join('')
         : QUALS.map((x) => row(x, x === pref, x + 'p')).join('') + row('auto', pref === 'auto', `${L(T.auto)} (${pick()}p)`);
     }
     function openMenu(on, k = kind) {
-      kind = k; ['pSpeed', 'pQual'].forEach((id) => $(id).setAttribute('aria-expanded', String(on && $(id) === opener())));
-      if (on) { drawMenu(); menu.style.setProperty('--r', bar.getBoundingClientRect().right - opener().getBoundingClientRect().right + 'px'); }
+      kind = k; Object.values(OPEN).forEach((id) => $(id).setAttribute('aria-expanded', String(on && $(id) === opener())));
+      if (on) { drawMenu(); menu.style.setProperty('--l', opener().offsetLeft + 'px'); menu.style.setProperty('--r', bar.getBoundingClientRect().right - opener().getBoundingClientRect().right + 'px'); }
       menu.hidden = !on; if (on) menu.querySelector('[aria-checked="true"]').focus({ preventScroll: true }); else wake();
     }
-    menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset.val; if (kind === 'speed') setRate(+x); else setQual(x === 'auto' ? x : +x); openMenu(false); (e.detail ? box : opener()).focus({ preventScroll: true }); });
-    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#pSpeed, #pQual') && e.target !== v) openMenu(false); });
+    menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset.val; if (kind === 'chap') goChap(+x); else if (kind === 'speed') setRate(+x); else setQual(x === 'auto' ? x : +x); openMenu(false); (e.detail ? box : opener()).focus({ preventScroll: true }); });
+    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('#pInfo, #pSpeed, #pQual') && e.target !== v) openMenu(false); });
 
     // 用滑鼠按完控制鈕後把焦點還給播放器，空白鍵才會一直是播放／暫停
     const press = (id, fn) => $(id).addEventListener('click', (e) => { fn(); if (e.detail) box.focus({ preventScroll: true }); });
-    press('pAgain', play); press('pPlay', () => toggle(false)); press('pMute', () => mute(false)); press('pFull', full);
-    [['pSpeed', 'speed'], ['pQual', 'qual']].forEach(([id, k]) => $(id).addEventListener('click', () => openMenu(menu.hidden || kind !== k, k)));
+    press('pAgain', play); press('pPlay', () => toggle(false)); press('pMute', () => mute(false)); press('pFull', full); press('pFull0', full);
+    Object.entries(OPEN).forEach(([k, id]) => $(id).addEventListener('click', () => openMenu(menu.hidden || kind !== k, k)));
 
     // ----- 鍵盤：焦點在播放器裡時有效 -----
-    box.addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !has('started')) return;
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key, low = k.toLowerCase(), onBtn = e.target.closest('button');
+      if (!has('started')) { // 還沒開始：f 全螢幕，空白鍵或 k 開始播放
+        if (e.repeat || (onBtn && k === ' ')) return;
+        const go = { f: full, k: pressStart, ' ': pressStart }[low]; if (go) { e.preventDefault(); go(); if (low !== 'f') box.focus({ preventScroll: true }); } return;
+      }
       if (!menu.hidden) {
         const list = [...menu.children], at = list.indexOf(document.activeElement);
         if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); openMenu(false); opener().focus({ preventScroll: true }); return; }
@@ -1635,24 +1711,59 @@
       }
       if (onBtn && (k === ' ' || k === 'Enter')) return;
       const inVol = e.target === vol, act = {
-        ' ': () => { if (!e.repeat) toggle(); }, k: () => { if (!e.repeat) toggle(); }, j: () => skip(-10), l: () => skip(10),
+        ' ': () => { if (!e.repeat) { space = true; hold2x('space'); } }, k: () => { if (!e.repeat) toggle(); }, j: () => skip(-10), l: () => skip(10),
         arrowleft: () => (inVol ? setVol(v.volume - .05, true) : skip(-5)), arrowright: () => (inVol ? setVol(v.volume + .05, true) : skip(5)),
         arrowup: () => setVol(v.muted ? v.volume || .05 : v.volume + .05, true), arrowdown: () => { if (v.muted) flash(I.off); else setVol(v.volume - .05, true); },
-        m: () => mute(true), f: full, home: () => { seekTo(0); wake(); }, end: () => { seekTo(total()); wake(); },
+        m: () => mute(true), f: () => { if (!e.repeat) full(); }, home: () => { seekTo(0); wake(); }, end: () => { seekTo(total()); wake(); },
         '>': () => setRate(RATES[Math.min(RATES.length - 1, RATES.indexOf(rate) + 1)], true), '<': () => setRate(RATES[Math.max(0, RATES.indexOf(rate) - 1)], true),
         ',': () => { if (v.paused) seekTo(v.currentTime - 1 / 60); }, '.': () => { if (v.paused) seekTo(v.currentTime + 1 / 60); },
       }[low] || (/^[0-9]$/.test(k) ? () => { seekTo(total() * k / 10); wake(); } : null);
       if (act) { e.preventDefault(); act(); }
+    };
+    box.addEventListener('keydown', onKey);
+
+    // 不必先點播放器：影片有一半以上在畫面裡，而且不是在打字，空白鍵、k、f 就直接有效
+    let byKey = false; // 目前的焦點是不是用鍵盤移過去的
+    document.addEventListener('pointerdown', () => { byKey = false; }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) byKey = true; }, true);
+    document.addEventListener('keydown', (e) => {
+      if (![' ', 'k', 'f'].includes(e.key.toLowerCase()) || e.repeat || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || (e.key === ' ' && e.shiftKey)) return;
+      if (box.contains(e.target) || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      const b = e.target.closest?.('button, summary, [role="button"], [role="slider"], [role="radio"], [role="tab"]');
+      if (b && e.key === ' ' && byKey) return; // 用鍵盤移到別的按鈕上時，空白鍵是按那顆按鈕；用滑鼠點過的不算
+      const r = box.getBoundingClientRect(); if (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) < Math.min(r.height, innerHeight) / 2) return;
+      e.preventDefault(); box.focus({ preventScroll: true });
+      onKey({ key: e.key, target: box, repeat: false, preventDefault() {}, stopPropagation() {} });
     });
 
-    // 首屏的「看影片」：捲到影片並開始播放
-    document.querySelectorAll('[data-film]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault(); $('film').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); if (v.paused) play(); box.focus({ preventScroll: true });
-    }));
+    // 首屏的「看影片」：捲到看得見全螢幕鍵的位置，進全螢幕，再按下播放鍵開始播放
+    // 瀏覽器只允許在點擊後很短的時間內進全螢幕，所以捲完就馬上進
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    function glide(ms) {
+      const from = scrollY, to = Math.max(0, from + box.getBoundingClientRect().bottom + 16 - document.documentElement.clientHeight);
+      if (reduced) { scrollTo({ top: to, behavior: 'instant' }); return Promise.resolve(); }
+      return new Promise((done) => {
+        const t0 = performance.now();
+        const step = () => { const x = Math.min(1, (performance.now() - t0) / ms), k = x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; scrollTo({ top: from + (to - from) * k, behavior: 'instant' }); if (x < 1) requestAnimationFrame(step); else done(); };
+        step();
+      });
+    }
+    let showing = false;
+    async function showFilm() {
+      if (showing) return; showing = true;
+      try {
+        await glide(520);
+        await Promise.race([full(), wait(700)]); // 不能全螢幕時，就在頁面裡播
+        box.focus({ preventScroll: true });
+        if (!has('started')) { await wait(400); if (!has('started')) { cls('press', true); await wait(170); cls('press', false); await wait(130); } } // 等全螢幕展開，看得到按鈕再按
+        if (v.paused) play();
+      } finally { cls('press', false); showing = false; }
+    }
+    document.querySelectorAll('[data-film]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); showFilm(); }));
 
     // 切換語言：換成另一個語言的影片，並從同一秒接著播（兩支影片的時間軸相同）
     function relang() {
-      v.poster = file('.jpg'); box.setAttribute('aria-label', L(T.player)); $('pStart').setAttribute('aria-label', L(T.start));
+      box.setAttribute('aria-label', L(T.player)); $('pStart').setAttribute('aria-label', L(T.start));
       seek.setAttribute('aria-label', L(T.seek)); vol.setAttribute('aria-label', L(T.vol)); $('pSpeed').setAttribute('aria-label', L(T.speed)); $('pSpeed').dataset.tip = L(T.speed); $('pQual').setAttribute('aria-label', L(T.qual)); $('pQual').dataset.tip = L(T.qual); $('pQual').textContent = q + 'p';
       if (has('started') && srcLang !== lang) { const t = v.ended ? 0 : v.currentTime, go = wantPlay; load(t); v.playbackRate = rate; if (go) play(); }
       drawMenu(); buttons(); paint();
