@@ -38,8 +38,8 @@
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
 
-  .top { position: sticky; top: 0; z-index: 30; background: rgba(244, 242, 238, .9);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(244, 242, 238, .96); /* 不用毛玻璃：影片在底下播放時會嚴重掉格 */
+    border-bottom: 1px solid var(--line); }
   .top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
   .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none;
     color: var(--ink); font: 500 20px var(--serif); white-space: nowrap; }
